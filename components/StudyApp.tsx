@@ -12,7 +12,7 @@ import { latexFormulas } from "@/lib/formulas";
 import { nextReviewDate } from "@/lib/deeptutor/scheduler";
 
 const icons: Record<string, typeof Wallet> = { Wallet, TrendingUp, Sigma, ShieldCheck, Globe2, Landmark };
-type View = "home" | "course" | "class" | "practice" | "memory" | "report" | "upload" | "settings";
+type View = "home" | "course" | "class" | "practice" | "memory" | "report" | "upload" | "settings" | "notebook";
 type Uploaded = { name: string; size: number; status: string; reason: string; preview?: string };
 type Progress = Record<string, { mastery: number; due: string; weak: boolean; attempts: number }>;
 
@@ -39,6 +39,8 @@ export default function StudyApp() {
   const [ownModel, setOwnModel] = useState("gpt-4o-mini");
   const [socraticStep, setSocraticStep] = useState(0);
   const [beta, setBeta] = useState(1.2);
+  const [sourceOn, setSourceOn] = useState<Record<string, boolean>>({});
+  const [transform, setTransform] = useState("");
 
   useEffect(() => {
     try {
@@ -206,7 +208,7 @@ export default function StudyApp() {
             </div>
             <h2 className="section">{course.title}</h2>
             <div className="tabs" role="tablist" aria-label="Study modes">
-              {([["course", BookOpen, "Chapters"], ["class", GraduationCap, "Class"], ["practice", ClipboardList, "Practice"], ["memory", Brain, "Memory"], ["report", FileText, "Report Help"], ["upload", Upload, "Upload"], ["settings", Sparkles, "AI Settings"]] as const).map(([v, Icon, label]) => (
+              {([["course", BookOpen, "Chapters"], ["class", GraduationCap, "Class"], ["practice", ClipboardList, "Practice"], ["memory", Brain, "Memory"], ["report", FileText, "Report Help"], ["upload", Upload, "Upload"], ["settings", Sparkles, "AI Settings"], ["notebook", BookOpen, "Notebook"]] as const).map(([v, Icon, label]) => (
                 <button key={v} role="tab" aria-selected={view === v} className="tab" onClick={() => setView(v)}>
                   <Icon size={16} aria-hidden /> {label}
                 </button>
@@ -405,7 +407,7 @@ export default function StudyApp() {
         {view === "settings" && (
           <section className="panel" aria-label="AI provider settings">
             <h3>AI provider</h3>
-            <p>Choose how the Teacher AI runs. Your key stays in this browser session and is sent only to the Study Buddy server for your question. Never share your key in chat.</p>
+            <p>Choose how the Teacher AI runs. Your key stays in this browser session only, never saved in database or repository, and is sent only to the Study Buddy server for your question. Saved-key design for accounts: encrypt with server secret before database storage, show only last 4 characters. Never share your key in chat.</p>
             <div className="field"><label htmlFor="provider">Provider</label>
               <select id="provider" value={provider} onChange={(e) => setProvider(e.target.value)}>
                 <option value="server">Server API key, set by owner in Vercel</option>
@@ -425,6 +427,49 @@ export default function StudyApp() {
             {provider === "codex" && <p className="meta">ChatGPT sign-in uses the DeepTutor experimental Codex OAuth route: each student signs in with their own ChatGPT plan on a self-hosted Study Buddy server, no API key needed. On this public website it needs the owner to enable the Codex bridge first. See docs/SETUP.md. Until then, questions answer in demo mode and say so honestly.</p>}
             {provider === "server" && <p className="meta">Owner adds AI_API_KEY, AI_BASE_URL and AI_MODEL in Vercel. Students need no key.</p>}
             {provider === "demo" && <p className="meta">No AI call. Teacher answers from chapter material and labels demo mode.</p>}
+          </section>
+        )}
+
+        {view === "notebook" && (
+          <section className="panel" aria-label="Course notebook sources">
+            <h3>{course.short} notebook</h3>
+            <p>Your sources for this course. Turn a source off and Teacher will not use it as context. Citations show source name with every chapter answer.</p>
+            {course.chapters.map((chp) => {
+              const on = sourceOn[chp.id] !== false;
+              return (
+                <div key={chp.id} className="chapter-row" style={{ cursor: "default" }}>
+                  <span className="dot" style={{ background: on ? "#15803d" : "#94a3b8" }} aria-hidden />
+                  <span style={{ flex: 1 }}><b>{chp.title}</b><br /><span className="meta">Citation: {chp.source}</span></span>
+                  <button className="btn secondary small" aria-pressed={on} onClick={() => setSourceOn({ ...sourceOn, [chp.id]: !on })}>{on ? "Source on" : "Source off"}</button>
+                </div>
+              );
+            })}
+            {uploads.length > 0 && <><h4>Your uploaded sources</h4>{uploads.map((u, i) => <p key={i} className="meta">{u.name}, status {u.status}. {u.reason}</p>)}</>}
+            <h4>Transformations</h4>
+            <div className="row">
+              {["Summary", "Exam questions", "Formula sheet", "Simple explain", "Audio lesson script"].map((t) => (
+                <button key={t} className="btn secondary small" onClick={() => setTransform(t)}>{t}</button>
+              ))}
+            </div>
+            {transform && (
+              <div className="study-block slide-card">
+                <h4>{transform}: {chapter.title}</h4>
+                {transform === "Summary" && <p>{chapter.summary}</p>}
+                {transform === "Exam questions" && <ol>{chapter.quiz.map((q) => <li key={q.q}>{q.q}</li>)}<li>Write short note on {chapter.title} with Bangladesh example.</li></ol>}
+                {transform === "Formula sheet" && (latexFormulas[chapter.id]?.length
+                  ? latexFormulas[chapter.id].map((f) => <FormulaBox key={f.label} latex={f.latex} label={f.label} />)
+                  : <p>No formula in this chapter. Key list: {chapter.points.join("; ")}</p>)}
+                {transform === "Simple explain" && <p>Simple words: {chapter.summary} Example: {chapter.example}</p>}
+                {transform === "Audio lesson script" && <p>Host: Welcome to Study Buddy. Today {chapter.title}. {chapter.summary} Remember: {chapter.points[0]}. Example: {chapter.example} Now pause and say it in your own words. Export notes MD below for TTS or podcast use.</p>}
+                <p className="meta">Citation: {chapter.source}</p>
+                <div className="row">
+                  <button className="btn secondary small" onClick={() => exportNotes("md")}><Download size={16} aria-hidden /> Export MD</button>
+                  <button className="btn secondary small" onClick={() => exportNotes("pdf")}><Download size={16} aria-hidden /> Export PDF</button>
+                  <button className="btn secondary small" onClick={() => exportNotes("docx")}><Download size={16} aria-hidden /> Export Word</button>
+                </div>
+                {notice && <p role="status">{notice}</p>}
+              </div>
+            )}
           </section>
         )}
       </main>

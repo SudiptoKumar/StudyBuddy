@@ -28,6 +28,8 @@
   --label: 0.9rem;
   --big: clamp(1.5rem, 3vw, 2rem);
   --control: #858585;
+  --composer-bg: #ffffff;
+  --composer-border: #c9c9c9;
 }
 :root[data-theme="dark"] {
   color-scheme: dark;
@@ -41,6 +43,8 @@
   --success: #86efac;
   --error: #fca5a5;
   --control: #aaa;
+  --composer-bg: #2f2f2f;
+  --composer-border: #555555;
 }
 :root,
 :root[data-theme="dark"] {

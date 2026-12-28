@@ -465,7 +465,7 @@ body:has(dialog[open]) {
 @media(max-width:639px){.work .desk main{padding-inline:14px}.work .file-row{gap:8px;padding-inline:4px}.work .chip{padding-inline:7px}.work .slide-stage{padding:var(--space-4)}}
 
 /* Single pill composer, Muse style */
-.work .write.pill{position:sticky;bottom:max(env(safe-area-inset-bottom),10px);padding:6px 8px;border:1px solid var(--border);border-radius:28px;background:var(--surface);box-shadow:var(--shadow-write);z-index:5;margin-top:var(--space-4)}
+.work .write.pill{position:sticky;bottom:max(env(safe-area-inset-bottom),10px);padding:6px 8px;border:1px solid var(--composer-border);border-radius:28px;background:var(--composer-bg);box-shadow:var(--shadow-write);z-index:5;margin-top:var(--space-4)}
 .work .pill-row{display:flex;align-items:flex-end;gap:4px}
 .work .pill-row textarea,.work .pill-row input{flex:1;min-width:0;border:none!important;background:transparent;padding:10px 6px;resize:none;field-sizing:content;max-height:30dvh}
 .work .pill-row textarea:focus,.work .pill-row input:focus{outline:none;box-shadow:none}
@@ -480,3 +480,21 @@ body:has(dialog[open]) {
 .work .attach-sheet button{display:flex;align-items:center;gap:12px;width:100%;min-height:48px;padding:6px 10px;border-radius:14px;text-align:left;font-size:15px;color:var(--text)}
 .work .attach-sheet button:hover{background:var(--surface-2)}
 @media(max-width:639px){.work .attach-sheet{position:fixed;left:12px;right:12px;bottom:max(env(safe-area-inset-bottom),12px);width:auto;border-radius:24px;padding:8px}}
+
+/* Composer pill visible surface, Muse like */
+.work :is(.write,.tutor-composer){background:var(--composer-bg);border-color:var(--composer-border)}
+.work .write.pill textarea::placeholder,.work .tutor-composer input::placeholder{color:var(--muted);opacity:1}
+.work .account-card{display:grid;gap:10px}
+.work .account-row{display:flex;align-items:center;gap:10px}
+.work .account-avatar{width:38px;height:38px;flex:none;display:grid;place-items:center;border-radius:50%;background:var(--surface-2);font-weight:700}
+
+/* Bottom nav 4 icons below composer, Muse style */
+.work .bottom-nav{display:none}
+@media(max-width:1023px){
+  .work .bottom-nav{position:fixed;left:0;right:0;bottom:0;z-index:6;display:flex;justify-content:space-around;align-items:center;height:calc(52px + env(safe-area-inset-bottom));padding-bottom:env(safe-area-inset-bottom);background:var(--sb-canvas);border-top:1px solid var(--border)}
+  .work .bottom-nav button{width:52px;height:48px;display:grid;place-items:center;border-radius:14px;color:var(--muted);background:transparent;border:0}
+  .work .bottom-nav button[aria-current="page"]{color:var(--text)}
+  .work .write.pill,.work :is(.write,.tutor-composer){bottom:calc(60px + env(safe-area-inset-bottom))}
+  .work .desk main{padding-bottom:calc(76px + env(safe-area-inset-bottom))}
+  .work .attach-sheet{bottom:calc(64px + env(safe-area-inset-bottom))}
+}

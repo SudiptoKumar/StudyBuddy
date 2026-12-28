@@ -1,0 +1,37 @@
+Study Buddy monorepo - upstream copy verification
+Generated: 2026-12-28T02:41:52.299Z
+Excluded from both sides: .git, node_modules, .next, __pycache__
+
+== OpenMAIC (THU-MAIC/OpenMAIC, MIT) ==
+Upstream commit : b775deb29de47b321d01d82feba6a8693dc8e7d6
+Base (upstream) : /home/hatch/workspace/studybuddy-base/openmaic
+Copy (monorepo) : apps/openmaic
+Upstream files  : 5,189
+Copy files      : 5,189
+Present files   : 5,189  -> file-count copy 100.0000%
+Upstream size   : 147,008,330 bytes (140.20 MiB)
+Copy size       : 147,008,330 bytes (140.20 MiB)
+Present size    : 147,008,330 bytes (140.20 MiB)  -> byte-size copy 100.0000%
+Identical SHA-256: 5,189 files (147,008,330 bytes (140.20 MiB))
+  -> identical-hash 100.0000% of upstream files, 100.0000% of present files, 100.0000% of upstream bytes
+Missing files   : 0
+Extra files     : 0
+Differing files : 0
+
+== DeepTutor (HKUDS/DeepTutor v1.7.7, Apache-2.0) ==
+Upstream commit : 37d9d984683e014a17c01751baf391dbe2933eec
+Base (upstream) : /home/hatch/workspace/studybuddy-base/deeptutor
+Copy (monorepo) : services/deeptutor
+Upstream files  : 6,068
+Copy files      : 6,068
+Present files   : 6,068  -> file-count copy 100.0000%
+Upstream size   : 146,049,486 bytes (139.28 MiB)
+Copy size       : 146,049,486 bytes (139.28 MiB)
+Present size    : 146,049,486 bytes (139.28 MiB)  -> byte-size copy 100.0000%
+Identical SHA-256: 6,068 files (146,049,486 bytes (139.28 MiB))
+  -> identical-hash 100.0000% of upstream files, 100.0000% of present files, 100.0000% of upstream bytes
+Missing files   : 0
+Extra files     : 0
+Differing files : 0
+
+RESULT: PASS - every upstream file is present and SHA-256 identical in the monorepo copy.

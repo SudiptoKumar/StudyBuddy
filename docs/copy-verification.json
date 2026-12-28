@@ -1,0 +1,66 @@
+{
+  "generatedAt": "2026-12-28T02:41:52.299Z",
+  "results": [
+    {
+      "name": "OpenMAIC",
+      "upstream": "THU-MAIC/OpenMAIC",
+      "commit": "b775deb29de47b321d01d82feba6a8693dc8e7d6",
+      "license": "MIT",
+      "baseDir": "/home/hatch/workspace/studybuddy-base/openmaic",
+      "copyDir": "apps/openmaic",
+      "excludedDirs": [
+        ".git",
+        "node_modules",
+        ".next",
+        "__pycache__"
+      ],
+      "upstreamFiles": 5189,
+      "copyFiles": 5189,
+      "presentFiles": 5189,
+      "identicalFiles": 5189,
+      "missingFiles": [],
+      "extraFiles": [],
+      "differingFiles": [],
+      "upstreamBytes": 147008330,
+      "copyBytes": 147008330,
+      "presentBytes": 147008330,
+      "identicalBytes": 147008330,
+      "fileCountCopyPercent": 100,
+      "byteSizeCopyPercent": 100,
+      "identicalHashPercent": 100,
+      "identicalHashOfPresentPercent": 100,
+      "identicalBytePercent": 100
+    },
+    {
+      "name": "DeepTutor",
+      "upstream": "HKUDS/DeepTutor",
+      "commit": "37d9d984683e014a17c01751baf391dbe2933eec",
+      "version": "v1.7.7",
+      "license": "Apache-2.0",
+      "baseDir": "/home/hatch/workspace/studybuddy-base/deeptutor",
+      "copyDir": "services/deeptutor",
+      "excludedDirs": [
+        ".git",
+        "node_modules",
+        ".next",
+        "__pycache__"
+      ],
+      "upstreamFiles": 6068,
+      "copyFiles": 6068,
+      "presentFiles": 6068,
+      "identicalFiles": 6068,
+      "missingFiles": [],
+      "extraFiles": [],
+      "differingFiles": [],
+      "upstreamBytes": 146049486,
+      "copyBytes": 146049486,
+      "presentBytes": 146049486,
+      "identicalBytes": 146049486,
+      "fileCountCopyPercent": 100,
+      "byteSizeCopyPercent": 100,
+      "identicalHashPercent": 100,
+      "identicalHashOfPresentPercent": 100,
+      "identicalBytePercent": 100
+    }
+  ]
+}

@@ -1,0 +1,907 @@
+generator client { provider = "prisma-client-js" }
+datasource db { provider = "postgresql"; url = env("DATABASE_URL") }
+
+model Student {
+  id        String   @id @default(cuid())
+  email     String   @unique
+  name      String?
+  createdAt DateTime @default(now())
+  progress  Progress[]
+  answers   Answer[]
+}
+model Progress {
+  id        String   @id @default(cuid())
+  studentId String
+  courseId  String
+  chapterId String
+  mastery   Int      @default(0)
+  weak      Boolean  @default(false)
+  dueAt     DateTime
+  student   Student  @relation(fields: [studentId], references: [id])
+  @@unique([studentId, chapterId])
+}
+model Answer {
+  id        String   @id @default(cuid())
+  studentId String
+  chapterId String
+  question  String
+  correct   Boolean
+  createdAt DateTime @default(now())
+  student   Student  @relation(fields: [studentId], references: [id])
+}
+model CourseChunk {
+  id        String @id @default(cuid())
+  courseId  String
+  chapterId String
+  content   String
+  source    String
+  // pgvector embedding column is added by SQL migration: ALTER TABLE "CourseChunk" ADD COLUMN embedding vector(1536);
+}
+
+model DriveFile { id String @id name String mime String? size BigInt? status String? folder String? modifiedAt String? syncedAt DateTime @default(now()) @@map("sb_drive_files") }
+model DriveChunk { id String @id fileId String @map("file_id") fileName String @map("file_name") chunkIndex Int @map("chunk_index") content String @@map("sb_drive_chunks") }
+model ChatMemory { id String @id chapterId String? @map("chapter_id") question String? answer String? createdAt DateTime @default(now()) @map("created_at") @@map("sb_chats") }
+
+// Legacy tables not yet modelled above (kept working as-is).
+model SbProgress { chapterId String @id @map("chapter_id") mastery Int @default(0) weak Boolean @default(false) dueAt DateTime? @map("due_at") @db.Date attempts Int @default(0) updatedAt DateTime @default(now()) @map("updated_at") @@map("sb_progress") }
+model SbToken { id String @id encrypted String? updatedAt DateTime @default(now()) @map("updated_at") @@map("sb_tokens") }
+
+// ---- sb2_* upstream redesign (2026-12-28) ----
+// Mirrors prisma/migrations/20261228_upstream_redesign/migration.sql.
+// CHECK constraints, partial indexes and the sb2_due_reviews view live
+// in SQL only; Prisma cannot express them. See docs/DATABASE_REDESIGN.md
+// at the repo root. Legacy sb_* tables above stay untouched.
+
+model Sb2Owner {
+  id String @id
+  kind String @default("anonymous")
+  email String?
+  displayName String? @map("display_name")
+  claimedFromId String? @map("claimed_from_id")
+  claimedFrom Sb2Owner? @relation(name: "Owners_ClaimedFromId", fields: [claimedFromId], references: [id])
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @default(now()) @updatedAt @map("updated_at")
+  deletedAt DateTime? @map("deleted_at")
+  ownersList Sb2Owner[] @relation(name: "Owners_ClaimedFromId")
+  ownerProfiles Sb2OwnerProfile[]
+  ownerSecrets Sb2OwnerSecret[]
+  resourceRevisions Sb2ResourceRevision[]
+  driveFiles Sb2DriveFile[]
+  driveChunks Sb2DriveChunk[]
+  sources Sb2Source[]
+  classrooms Sb2Classroom[]
+  generationRuns Sb2GenerationRun[]
+  sessions Sb2Session[]
+  masteryPaths Sb2MasteryPath[]
+  masteryProgress Sb2MasteryProgress[]
+  quizAttempts Sb2QuizAttempt[]
+  readingProgress Sb2ReadingProgress[]
+  memoryDocuments Sb2MemoryDocument[]
+  memoryEntries Sb2MemoryEntry[]
+  memoryRevisions Sb2MemoryRevision[]
+  memoryEvents Sb2MemoryEvent[]
+  notebooks Sb2Notebook[]
+  notebookEntries Sb2NotebookEntry[]
+  notebookCategories Sb2NotebookCategory[]
+  citations Sb2Citation[]
+  notesExports Sb2NotesExport[]
+  telegramLinks Sb2TelegramLink[]
+  telegramUpdates Sb2TelegramUpdate[]
+  pblStudies Sb2PblStudy[]
+  @@map("sb2_owners")
+}
+
+model Sb2OwnerProfile {
+  ownerId String @id @map("owner_id")
+  owner Sb2Owner @relation(fields: [ownerId], references: [id])
+  profile Json @default("{}")
+  profileSeq BigInt @default(0) @map("profile_seq")
+  preferences Json @default("{}")
+  preferencesSeq BigInt @default(0) @map("preferences_seq")
+  updatedAt DateTime @default(now()) @updatedAt @map("updated_at")
+  @@map("sb2_owner_profiles")
+}
+
+model Sb2OwnerSecret {
+  ownerId String @map("owner_id")
+  owner Sb2Owner @relation(fields: [ownerId], references: [id])
+  provider String
+  encrypted String
+  scopes Json @default("[]")
+  expiresAt DateTime? @map("expires_at")
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @default(now()) @updatedAt @map("updated_at")
+  @@id([ownerId, provider])
+  @@map("sb2_owner_secrets")
+}
+
+model Sb2ResourceRevision {
+  ownerId String @map("owner_id")
+  owner Sb2Owner @relation(fields: [ownerId], references: [id])
+  resourceType String @map("resource_type")
+  resourceId String @map("resource_id")
+  seq BigInt
+  updatedAt DateTime @default(now()) @updatedAt @map("updated_at")
+  @@id([ownerId, resourceType, resourceId])
+  @@map("sb2_resource_revisions")
+}
+
+model Sb2DriveFile {
+  id String @id
+  ownerId String @map("owner_id")
+  owner Sb2Owner @relation(fields: [ownerId], references: [id])
+  driveId String @map("drive_id")
+  name String
+  mime String?
+  size BigInt?
+  folder String?
+  folderId String? @map("folder_id")
+  modifiedAt DateTime? @map("modified_at")
+  sha256 String?
+  status String @default("pending")
+  extractionStatus String @default("pending") @map("extraction_status")
+  extraction Json @default("{}")
+  syncedAt DateTime? @map("synced_at")
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @default(now()) @updatedAt @map("updated_at")
+  deletedAt DateTime? @map("deleted_at")
+  driveChunks Sb2DriveChunk[]
+  sources Sb2Source[]
+  @@unique([ownerId, driveId])
+  @@map("sb2_drive_files")
+}
+
+model Sb2DriveChunk {
+  id String @id
+  fileId String @map("file_id")
+  file Sb2DriveFile @relation(fields: [fileId], references: [id])
+  ownerId String @map("owner_id")
+  owner Sb2Owner @relation(fields: [ownerId], references: [id])
+  chunkIndex Int @map("chunk_index")
+  content String
+  charStart Int? @map("char_start")
+  charEnd Int? @map("char_end")
+  page Int?
+  locator String?
+  tokenCount Int? @map("token_count")
+  contentTsv Unsupported("tsvector")? @map("content_tsv")
+  createdAt DateTime @default(now()) @map("created_at")
+  citations Sb2Citation[]
+  @@unique([fileId, chunkIndex])
+  @@map("sb2_drive_chunks")
+}
+
+model Sb2Source {
+  id String @id
+  ownerId String @map("owner_id")
+  owner Sb2Owner @relation(fields: [ownerId], references: [id])
+  kind String
+  externalId String @default("") @map("external_id")
+  label String
+  excerpt String @default("")
+  position Int @default(0)
+  available Boolean @default(true)
+  status String @default("ready")
+  driveFileId String? @map("drive_file_id")
+  driveFile Sb2DriveFile? @relation(fields: [driveFileId], references: [id])
+  metadata Json @default("{}")
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @default(now()) @updatedAt @map("updated_at")
+  deletedAt DateTime? @map("deleted_at")
+  sessionSources Sb2SessionSource[]
+  readingProgress Sb2ReadingProgress[]
+  citations Sb2Citation[]
+  @@map("sb2_sources")
+}
+
+model Sb2Classroom {
+  id String @id
+  ownerId String @map("owner_id")
+  owner Sb2Owner @relation(fields: [ownerId], references: [id])
+  courseId String? @map("course_id")
+  chapterId String? @map("chapter_id")
+  kind String @default("classroom")
+  name String
+  description String?
+  folderId String? @map("folder_id")
+  isPublic Boolean @default(false) @map("is_public")
+  publishedAt DateTime? @map("published_at")
+  generationComplete Boolean @default(false) @map("generation_complete")
+  data Json @default("{}")
+  rev BigInt @default(0)
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @default(now()) @updatedAt @map("updated_at")
+  deletedAt DateTime? @map("deleted_at")
+  scenes Sb2Scene[]
+  outlines Sb2Outline[]
+  generationRuns Sb2GenerationRun[]
+  sessions Sb2Session[]
+  masteryPaths Sb2MasteryPath[]
+  notesExports Sb2NotesExport[]
+  pblStudies Sb2PblStudy[]
+  @@map("sb2_classrooms")
+}
+
+model Sb2Scene {
+  classroomId String @map("classroom_id")
+  classroom Sb2Classroom @relation(fields: [classroomId], references: [id])
+  id String
+  sceneOrder Float @default(0) @map("scene_order")
+  kind String @default("slide")
+  data Json @default("{}")
+  rev BigInt @default(0)
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @default(now()) @updatedAt @map("updated_at")
+  @@id([classroomId, id])
+  @@map("sb2_scenes")
+}
+
+model Sb2Outline {
+  classroomId String @id @map("classroom_id")
+  classroom Sb2Classroom @relation(fields: [classroomId], references: [id])
+  data Json @default("{}")
+  revision Int @default(0)
+  updatedAt DateTime @default(now()) @updatedAt @map("updated_at")
+  @@map("sb2_outlines")
+}
+
+model Sb2GenerationRun {
+  id String @id
+  ownerId String @map("owner_id")
+  owner Sb2Owner @relation(fields: [ownerId], references: [id])
+  classroomId String? @map("classroom_id")
+  classroom Sb2Classroom? @relation(fields: [classroomId], references: [id])
+  courseId String? @map("course_id")
+  chapterId String? @map("chapter_id")
+  input Json @default("{}")
+  state String @default("preparing")
+  step String?
+  outline Json?
+  outlineRevision Int @default(0) @map("outline_revision")
+  agents Json?
+  scenesTotal Int @default(0) @map("scenes_total")
+  scenesCompleted Int @default(0) @map("scenes_completed")
+  error Json?
+  seq BigInt @default(0)
+  mediaPending Boolean @default(false) @map("media_pending")
+  mediaSummary Json? @map("media_summary")
+  narrationUnvoiced Int @default(0) @map("narration_unvoiced")
+  leaseWorkerId String? @map("lease_worker_id")
+  leaseHeartbeatAt BigInt? @map("lease_heartbeat_at")
+  leaseGeneration Int @default(0) @map("lease_generation")
+  takeovers Int @default(0)
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @default(now()) @updatedAt @map("updated_at")
+  generationRunSteps Sb2GenerationRunStep[]
+  generationRunEvents Sb2GenerationRunEvent[]
+  generationRunCommands Sb2GenerationRunCommand[]
+  @@map("sb2_generation_runs")
+}
+
+model Sb2GenerationRunStep {
+  runId String @map("run_id")
+  run Sb2GenerationRun @relation(fields: [runId], references: [id])
+  stepId String @map("step_id")
+  output Json @default("{}")
+  completedAt DateTime @default(now()) @map("completed_at")
+  @@id([runId, stepId])
+  @@map("sb2_generation_run_steps")
+}
+
+model Sb2GenerationRunEvent {
+  runId String @map("run_id")
+  run Sb2GenerationRun @relation(fields: [runId], references: [id])
+  seq BigInt
+  ts BigInt
+  type String
+  data Json @default("{}")
+  @@id([runId, seq])
+  @@map("sb2_generation_run_events")
+}
+
+model Sb2GenerationRunCommand {
+  runId String @map("run_id")
+  run Sb2GenerationRun @relation(fields: [runId], references: [id])
+  commandId String @map("command_id")
+  type String
+  result Json @default("{}")
+  createdAt DateTime @default(now()) @map("created_at")
+  @@id([runId, commandId])
+  @@map("sb2_generation_run_commands")
+}
+
+model Sb2Session {
+  id String @id
+  ownerId String @map("owner_id")
+  owner Sb2Owner @relation(fields: [ownerId], references: [id])
+  learnerKey String @map("learner_key")
+  classroomId String? @map("classroom_id")
+  classroom Sb2Classroom? @relation(fields: [classroomId], references: [id])
+  courseId String? @map("course_id")
+  chapterId String? @map("chapter_id")
+  kind String @default("chat")
+  capability String @default("")
+  title String @default("New conversation")
+  prompt String @default("")
+  status String @default("active")
+  attempt Int @default(0)
+  error String?
+  compressedSummary String @default("") @map("compressed_summary")
+  summaryUpToSeq Int @default(0) @map("summary_up_to_seq")
+  preferences Json @default("{}")
+  runtimeDslVersion String? @map("runtime_dsl_version")
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @default(now()) @updatedAt @map("updated_at")
+  deletedAt DateTime? @map("deleted_at")
+  turns Sb2Turn[]
+  messages Sb2Message[]
+  sessionEvents Sb2SessionEvent[]
+  sessionSources Sb2SessionSource[]
+  masteryInteractions Sb2MasteryInteraction[]
+  quizAttempts Sb2QuizAttempt[]
+  learningEvidence Sb2LearningEvidence[]
+  masteryEvents Sb2MasteryEvent[]
+  memoryEvents Sb2MemoryEvent[]
+  notebookEntries Sb2NotebookEntry[]
+  citations Sb2Citation[]
+  @@map("sb2_sessions")
+}
+
+model Sb2Turn {
+  id String @id
+  sessionId String @map("session_id")
+  session Sb2Session @relation(fields: [sessionId], references: [id])
+  capability String @default("")
+  status String @default("running")
+  error String @default("")
+  failureCode String @default("") @map("failure_code")
+  retryable Boolean @default(false)
+  leaseOwnerId String @default("") @map("lease_owner_id")
+  fencingToken BigInt @default(0) @map("fencing_token")
+  stateVersion Int @default(1) @map("state_version")
+  assistantMessageId String? @map("assistant_message_id")
+  clientSubmissionId String? @unique @map("client_submission_id")
+  requestDigest String? @map("request_digest")
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @default(now()) @updatedAt @map("updated_at")
+  finishedAt DateTime? @map("finished_at")
+  messages Sb2Message[]
+  sessionEvents Sb2SessionEvent[]
+  masteryInteractions Sb2MasteryInteraction[]
+  quizAttempts Sb2QuizAttempt[]
+  learningEvidence Sb2LearningEvidence[]
+  masteryEvents Sb2MasteryEvent[]
+  notebookEntries Sb2NotebookEntry[]
+  @@map("sb2_turns")
+}
+
+model Sb2Message {
+  id String @id
+  sessionId String @map("session_id")
+  session Sb2Session @relation(fields: [sessionId], references: [id])
+  turnId String? @map("turn_id")
+  turn Sb2Turn? @relation(fields: [turnId], references: [id])
+  seq Int
+  role String
+  content String @default("")
+  capability String @default("")
+  sceneId String? @map("scene_id")
+  parentMessageId String? @map("parent_message_id")
+  parentMessage Sb2Message? @relation(name: "Messages_ParentMessageId", fields: [parentMessageId], references: [id])
+  events Json @default("[]")
+  attachments Json @default("[]")
+  metadata Json @default("{}")
+  createdAt DateTime @default(now()) @map("created_at")
+  messagesList Sb2Message[] @relation(name: "Messages_ParentMessageId")
+  citations Sb2Citation[]
+  @@unique([sessionId, seq])
+  @@map("sb2_messages")
+}
+
+model Sb2SessionEvent {
+  sessionId String @map("session_id")
+  session Sb2Session @relation(fields: [sessionId], references: [id])
+  seq BigInt
+  turnId String? @map("turn_id")
+  turn Sb2Turn? @relation(fields: [turnId], references: [id])
+  type String
+  source String @default("")
+  stage String @default("")
+  sceneId String? @map("scene_id")
+  content String @default("")
+  metadata Json @default("{}")
+  createdAt DateTime @default(now()) @map("created_at")
+  @@id([sessionId, seq])
+  @@map("sb2_session_events")
+}
+
+model Sb2SessionSource {
+  sessionId String @map("session_id")
+  session Sb2Session @relation(fields: [sessionId], references: [id])
+  sourceId String @map("source_id")
+  source Sb2Source @relation(fields: [sourceId], references: [id])
+  createdAt DateTime @default(now()) @map("created_at")
+  @@id([sessionId, sourceId])
+  @@map("sb2_session_sources")
+}
+
+model Sb2MasteryPath {
+  id String @id
+  ownerId String @map("owner_id")
+  owner Sb2Owner @relation(fields: [ownerId], references: [id])
+  classroomId String? @map("classroom_id")
+  classroom Sb2Classroom? @relation(fields: [classroomId], references: [id])
+  courseId String? @map("course_id")
+  chapterId String? @map("chapter_id")
+  name String @default("")
+  goal String @default("")
+  description String @default("")
+  status String @default("active")
+  currentStage String @default("diagnostic") @map("current_stage")
+  currentModuleId String @default("") @map("current_module_id")
+  currentKpIndex Int @default(0) @map("current_kp_index")
+  learnerProfile Json? @map("learner_profile")
+  desiredRetention Float @default(0.9) @map("desired_retention")
+  reviewStrategy Json? @map("review_strategy")
+  sourceGrounded Boolean @default(false) @map("source_grounded")
+  state Json @default("{}")
+  revision Int @default(0)
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @default(now()) @updatedAt @map("updated_at")
+  deletedAt DateTime? @map("deleted_at")
+  learningModules Sb2LearningModule[]
+  knowledgePoints Sb2KnowledgePoint[]
+  masteryInteractions Sb2MasteryInteraction[]
+  quizAttempts Sb2QuizAttempt[]
+  learningEvidence Sb2LearningEvidence[]
+  masteryEvents Sb2MasteryEvent[]
+  notebookEntries Sb2NotebookEntry[]
+  @@map("sb2_mastery_paths")
+}
+
+model Sb2LearningModule {
+  pathId String @map("path_id")
+  path Sb2MasteryPath @relation(fields: [pathId], references: [id])
+  id String
+  name String
+  ord Int @default(0)
+  passThreshold Float @default(0.7) @map("pass_threshold")
+  objective String @default("")
+  @@id([pathId, id])
+  @@map("sb2_learning_modules")
+}
+
+model Sb2KnowledgePoint {
+  pathId String @map("path_id")
+  path Sb2MasteryPath @relation(fields: [pathId], references: [id])
+  id String
+  moduleId String? @map("module_id")
+  name String
+  knowledgeType String @default("concept") @map("knowledge_type")
+  prerequisiteIds Json @default("[]") @map("prerequisite_ids")
+  topicSourceIds Json @default("[]") @map("topic_source_ids")
+  requiredVisualTasks Json @default("[]") @map("required_visual_tasks")
+  ord Int @default(0)
+  @@id([pathId, id])
+  @@map("sb2_knowledge_points")
+}
+
+model Sb2MasteryProgress {
+  pathId String @map("path_id")
+  knowledgePointId String @map("knowledge_point_id")
+  ownerId String @map("owner_id")
+  owner Sb2Owner @relation(fields: [ownerId], references: [id])
+  courseId String? @map("course_id")
+  chapterId String? @map("chapter_id")
+  mastery Float @default(0)
+  qualitativeMastery Boolean @default(false) @map("qualitative_mastery")
+  weak Boolean @default(false)
+  attempts Int @default(0)
+  correctCount Int @default(0) @map("correct_count")
+  intervalIndex Int @default(0) @map("interval_index")
+  consecutiveCorrect Int @default(0) @map("consecutive_correct")
+  consecutiveWrong Int @default(0) @map("consecutive_wrong")
+  difficulty Float @default(0.3)
+  stability Float @default(0)
+  retrievability Float @default(1)
+  desiredRetention Float @default(0.9) @map("desired_retention")
+  reviewCount Int @default(0) @map("review_count")
+  lapseCount Int @default(0) @map("lapse_count")
+  scheduledRound Int? @map("scheduled_round")
+  nextReviewAt DateTime? @map("next_review_at")
+  lastReviewAt DateTime? @map("last_review_at")
+  lastScheduledAt DateTime? @map("last_scheduled_at")
+  scheduledAfterFailure Boolean @default(false) @map("scheduled_after_failure")
+  overrideNote String? @map("override_note")
+  overrideAt DateTime? @map("override_at")
+  deferredNote String? @map("deferred_note")
+  deferredAt DateTime? @map("deferred_at")
+  updatedAt DateTime @default(now()) @updatedAt @map("updated_at")
+  @@id([pathId, knowledgePointId])
+  @@map("sb2_mastery_progress")
+}
+
+model Sb2MasteryInteraction {
+  id String @id
+  pathId String @map("path_id")
+  path Sb2MasteryPath @relation(fields: [pathId], references: [id])
+  status String @default("registered")
+  question Json @default("{}")
+  sessionId String? @map("session_id")
+  session Sb2Session? @relation(fields: [sessionId], references: [id])
+  turnId String? @map("turn_id")
+  turn Sb2Turn? @relation(fields: [turnId], references: [id])
+  userAnswer String @default("") @map("user_answer")
+  answers Json @default("{}")
+  result Json @default("{}")
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @default(now()) @updatedAt @map("updated_at")
+  @@map("sb2_mastery_interactions")
+}
+
+model Sb2QuizAttempt {
+  id String @id
+  ownerId String @map("owner_id")
+  owner Sb2Owner @relation(fields: [ownerId], references: [id])
+  pathId String? @map("path_id")
+  path Sb2MasteryPath? @relation(fields: [pathId], references: [id])
+  knowledgePointId String @default("") @map("knowledge_point_id")
+  moduleId String @default("") @map("module_id")
+  sessionId String? @map("session_id")
+  session Sb2Session? @relation(fields: [sessionId], references: [id])
+  turnId String? @map("turn_id")
+  turn Sb2Turn? @relation(fields: [turnId], references: [id])
+  questionId String @map("question_id")
+  questionPrompt String @default("") @map("question_prompt")
+  questionType String @default("") @map("question_type")
+  options Json @default("[]")
+  correctAnswer String @default("") @map("correct_answer")
+  explanation String @default("")
+  difficulty String @default("")
+  userAnswer String @default("") @map("user_answer")
+  result String @default("incorrect")
+  isCorrect Boolean @default(false) @map("is_correct")
+  errorType String? @map("error_type")
+  selfAttribution String @default("") @map("self_attribution")
+  masteryEstimate Float @default(0) @map("mastery_estimate")
+  quality Float?
+  hintsUsed Int @default(0) @map("hints_used")
+  attemptCount Int @default(1) @map("attempt_count")
+  confidence Float?
+  responseTime Float? @map("response_time")
+  source String @default("mastery_path")
+  assessmentType String @default("quiz") @map("assessment_type")
+  voided Boolean @default(false)
+  voidReason String @default("") @map("void_reason")
+  independent Boolean @default(true)
+  assistanceUsed Boolean @default(false) @map("assistance_used")
+  completesQuestionId String @default("") @map("completes_question_id")
+  visualContext Json @default("{}") @map("visual_context")
+  metadata Json @default("{}")
+  occurredAt DateTime @default(now()) @map("occurred_at")
+  createdAt DateTime @default(now()) @map("created_at")
+  citations Sb2Citation[]
+  @@map("sb2_quiz_attempts")
+}
+
+model Sb2LearningEvidence {
+  pathId String @map("path_id")
+  path Sb2MasteryPath @relation(fields: [pathId], references: [id])
+  ordinal Int
+  evidenceId String @default("") @map("evidence_id")
+  questionId String @default("") @map("question_id")
+  knowledgePointId String @map("knowledge_point_id")
+  source String @default("mastery_path")
+  assessmentType String @default("quiz") @map("assessment_type")
+  result String @default("incorrect")
+  quality Float?
+  hintsUsed Int @default(0) @map("hints_used")
+  attemptCount Int @default(1) @map("attempt_count")
+  confidence Float?
+  learnerAnswer String @default("") @map("learner_answer")
+  feedback String @default("")
+  referenceAnswer String @default("") @map("reference_answer")
+  missing String @default("")
+  sessionId String? @map("session_id")
+  session Sb2Session? @relation(fields: [sessionId], references: [id])
+  turnId String? @map("turn_id")
+  turn Sb2Turn? @relation(fields: [turnId], references: [id])
+  evidence Json @default("{}")
+  occurredAt DateTime @default(now()) @map("occurred_at")
+  @@id([pathId, ordinal])
+  @@map("sb2_learning_evidence")
+}
+
+model Sb2MasteryEvent {
+  id BigInt @id @default(autoincrement())
+  pathId String @map("path_id")
+  path Sb2MasteryPath @relation(fields: [pathId], references: [id])
+  revision Int
+  eventType String @map("event_type")
+  payload Json @default("{}")
+  sessionId String? @map("session_id")
+  session Sb2Session? @relation(fields: [sessionId], references: [id])
+  turnId String? @map("turn_id")
+  turn Sb2Turn? @relation(fields: [turnId], references: [id])
+  createdAt DateTime @default(now()) @map("created_at")
+  @@map("sb2_mastery_events")
+}
+
+model Sb2ReadingProgress {
+  ownerId String @map("owner_id")
+  owner Sb2Owner @relation(fields: [ownerId], references: [id])
+  sourceId String @map("source_id")
+  source Sb2Source @relation(fields: [sourceId], references: [id])
+  latestLocator Int @map("latest_locator")
+  latestPercentage Float @map("latest_percentage")
+  furthestLocator Int @map("furthest_locator")
+  furthestPercentage Float @map("furthest_percentage")
+  updatedAt DateTime @default(now()) @updatedAt @map("updated_at")
+  @@id([ownerId, sourceId])
+  @@map("sb2_reading_progress")
+}
+
+model Sb2MemoryDocument {
+  id String @id
+  ownerId String @map("owner_id")
+  owner Sb2Owner @relation(fields: [ownerId], references: [id])
+  layer String
+  docKey String @map("doc_key")
+  title String @default("")
+  bodyMd String @default("") @map("body_md")
+  revision BigInt @default(0)
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @default(now()) @updatedAt @map("updated_at")
+  deletedAt DateTime? @map("deleted_at")
+  memoryEntries Sb2MemoryEntry[]
+  memoryRevisions Sb2MemoryRevision[]
+  @@unique([ownerId, layer, docKey])
+  @@map("sb2_memory_documents")
+}
+
+model Sb2MemoryEntry {
+  id String @id
+  documentId String @map("document_id")
+  document Sb2MemoryDocument @relation(fields: [documentId], references: [id])
+  ownerId String @map("owner_id")
+  owner Sb2Owner @relation(fields: [ownerId], references: [id])
+  section String @default("")
+  text String
+  refs Json @default("[]")
+  position Int @default(0)
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @default(now()) @updatedAt @map("updated_at")
+  deletedAt DateTime? @map("deleted_at")
+  @@map("sb2_memory_entries")
+}
+
+model Sb2MemoryRevision {
+  documentId String @map("document_id")
+  document Sb2MemoryDocument @relation(fields: [documentId], references: [id])
+  revision BigInt
+  ownerId String @map("owner_id")
+  owner Sb2Owner @relation(fields: [ownerId], references: [id])
+  bodyMd String @map("body_md")
+  mode String @default("manual")
+  summary String @default("")
+  createdBy String @default("") @map("created_by")
+  createdAt DateTime @default(now()) @map("created_at")
+  @@id([documentId, revision])
+  @@map("sb2_memory_revisions")
+}
+
+model Sb2MemoryEvent {
+  id BigInt @id @default(autoincrement())
+  ownerId String @map("owner_id")
+  owner Sb2Owner @relation(fields: [ownerId], references: [id])
+  surface String @default("")
+  eventType String @map("event_type")
+  payload Json @default("{}")
+  sessionId String? @map("session_id")
+  session Sb2Session? @relation(fields: [sessionId], references: [id])
+  processedAt DateTime? @map("processed_at")
+  createdAt DateTime @default(now()) @map("created_at")
+  @@map("sb2_memory_events")
+}
+
+model Sb2Notebook {
+  id String @id
+  ownerId String @map("owner_id")
+  owner Sb2Owner @relation(fields: [ownerId], references: [id])
+  name String
+  description String @default("")
+  color String @default("#3B82F6")
+  icon String @default("book")
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @default(now()) @updatedAt @map("updated_at")
+  deletedAt DateTime? @map("deleted_at")
+  notebookEntries Sb2NotebookEntry[]
+  notesExports Sb2NotesExport[]
+  @@map("sb2_notebooks")
+}
+
+model Sb2NotebookEntry {
+  id String @id
+  ownerId String @map("owner_id")
+  owner Sb2Owner @relation(fields: [ownerId], references: [id])
+  notebookId String? @map("notebook_id")
+  notebook Sb2Notebook? @relation(fields: [notebookId], references: [id])
+  sessionId String? @map("session_id")
+  session Sb2Session? @relation(fields: [sessionId], references: [id])
+  turnId String? @map("turn_id")
+  turn Sb2Turn? @relation(fields: [turnId], references: [id])
+  recordType String @default("chat") @map("record_type")
+  originType String @default("conversation") @map("origin_type")
+  originRef String @default("") @map("origin_ref")
+  title String @default("")
+  summary String @default("")
+  userQuery String @default("") @map("user_query")
+  output String @default("")
+  questionId String @default("") @map("question_id")
+  question String @default("")
+  questionType String @default("") @map("question_type")
+  options Json @default("{}")
+  correctAnswer String @default("") @map("correct_answer")
+  explanation String @default("")
+  difficulty String @default("")
+  userAnswer String @default("") @map("user_answer")
+  isCorrect Boolean? @map("is_correct")
+  result String @default("")
+  scoreTrend String @default("new") @map("score_trend")
+  attemptCount Int @default(1) @map("attempt_count")
+  hintsUsed Int @default(0) @map("hints_used")
+  confidence Float?
+  bookmarked Boolean @default(false)
+  resolved Boolean @default(false)
+  followupSessionId String @default("") @map("followup_session_id")
+  kbName String? @map("kb_name")
+  materialId String @default("") @map("material_id")
+  materialTitle String @default("") @map("material_title")
+  sectionId String @default("") @map("section_id")
+  sectionTitle String @default("") @map("section_title")
+  masteryPathId String? @map("mastery_path_id")
+  masteryPath Sb2MasteryPath? @relation(fields: [masteryPathId], references: [id])
+  knowledgePointId String @default("") @map("knowledge_point_id")
+  metadata Json @default("{}")
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @default(now()) @updatedAt @map("updated_at")
+  deletedAt DateTime? @map("deleted_at")
+  notebookEntryCategories Sb2NotebookEntryCategory[]
+  @@map("sb2_notebook_entries")
+}
+
+model Sb2NotebookCategory {
+  id String @id
+  ownerId String @map("owner_id")
+  owner Sb2Owner @relation(fields: [ownerId], references: [id])
+  name String
+  normalizedName String @map("normalized_name")
+  createdAt DateTime @default(now()) @map("created_at")
+  notebookEntryCategories Sb2NotebookEntryCategory[]
+  @@unique([ownerId, normalizedName])
+  @@map("sb2_notebook_categories")
+}
+
+model Sb2NotebookEntryCategory {
+  entryId String @map("entry_id")
+  entry Sb2NotebookEntry @relation(fields: [entryId], references: [id])
+  categoryId String @map("category_id")
+  category Sb2NotebookCategory @relation(fields: [categoryId], references: [id])
+  @@id([entryId, categoryId])
+  @@map("sb2_notebook_entry_categories")
+}
+
+model Sb2Citation {
+  id String @id
+  ownerId String @map("owner_id")
+  owner Sb2Owner @relation(fields: [ownerId], references: [id])
+  sessionId String? @map("session_id")
+  session Sb2Session? @relation(fields: [sessionId], references: [id])
+  messageId String? @map("message_id")
+  message Sb2Message? @relation(fields: [messageId], references: [id])
+  attemptId String? @map("attempt_id")
+  attempt Sb2QuizAttempt? @relation(fields: [attemptId], references: [id])
+  chunkId String? @map("chunk_id")
+  chunk Sb2DriveChunk? @relation(fields: [chunkId], references: [id])
+  sourceId String? @map("source_id")
+  source Sb2Source? @relation(fields: [sourceId], references: [id])
+  fileName String @default("") @map("file_name")
+  excerpt String @default("")
+  locator String?
+  score Float?
+  rank Int?
+  createdAt DateTime @default(now()) @map("created_at")
+  @@map("sb2_citations")
+}
+
+model Sb2NotesExport {
+  id String @id
+  ownerId String @map("owner_id")
+  owner Sb2Owner @relation(fields: [ownerId], references: [id])
+  classroomId String? @map("classroom_id")
+  classroom Sb2Classroom? @relation(fields: [classroomId], references: [id])
+  notebookId String? @map("notebook_id")
+  notebook Sb2Notebook? @relation(fields: [notebookId], references: [id])
+  courseId String? @map("course_id")
+  chapterId String? @map("chapter_id")
+  title String @default("")
+  format String
+  status String @default("queued")
+  fileName String? @map("file_name")
+  byteSize BigInt? @map("byte_size")
+  checksumSha256 String? @map("checksum_sha256")
+  storageKey String? @map("storage_key")
+  downloadUrl String? @map("download_url")
+  requestedVia String @default("web") @map("requested_via")
+  telegramChatId BigInt? @map("telegram_chat_id")
+  error String?
+  createdAt DateTime @default(now()) @map("created_at")
+  completedAt DateTime? @map("completed_at")
+  expiresAt DateTime? @map("expires_at")
+  @@map("sb2_notes_exports")
+}
+
+model Sb2TelegramLink {
+  id String @id
+  ownerId String @map("owner_id")
+  owner Sb2Owner @relation(fields: [ownerId], references: [id])
+  telegramUserId BigInt @map("telegram_user_id")
+  chatId BigInt @map("chat_id")
+  username String?
+  firstName String? @map("first_name")
+  languageCode String? @map("language_code")
+  linkCodeHash String? @map("link_code_hash")
+  linkExpiresAt DateTime? @map("link_expires_at")
+  linkedAt DateTime? @map("linked_at")
+  lastSeenAt DateTime? @map("last_seen_at")
+  revokedAt DateTime? @map("revoked_at")
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @default(now()) @updatedAt @map("updated_at")
+  @@map("sb2_telegram_links")
+}
+
+model Sb2TelegramUpdate {
+  updateId BigInt @id @map("update_id")
+  chatId BigInt? @map("chat_id")
+  telegramUserId BigInt? @map("telegram_user_id")
+  ownerId String? @map("owner_id")
+  owner Sb2Owner? @relation(fields: [ownerId], references: [id])
+  updateType String @default("") @map("update_type")
+  payload Json @default("{}")
+  processedAt DateTime? @map("processed_at")
+  createdAt DateTime @default(now()) @map("created_at")
+  @@map("sb2_telegram_updates")
+}
+
+model Sb2PblStudy {
+  id String @id
+  ownerId String @map("owner_id")
+  owner Sb2Owner @relation(fields: [ownerId], references: [id])
+  classroomId String @map("classroom_id")
+  classroom Sb2Classroom @relation(fields: [classroomId], references: [id])
+  sceneId String @map("scene_id")
+  projectId String @map("project_id")
+  projectVersion String @default("") @map("project_version")
+  revision Int @default(0)
+  state Json @default("{}")
+  evaluation Json?
+  environmentId String? @map("environment_id")
+  publicationChecksum String @default("") @map("publication_checksum")
+  workspaceReference Json? @map("workspace_reference")
+  isReset Boolean @default(false) @map("is_reset")
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @default(now()) @updatedAt @map("updated_at")
+  pblEvents Sb2PblEvent[]
+  @@unique([ownerId, classroomId, sceneId, publicationChecksum])
+  @@map("sb2_pbl_studies")
+}
+
+model Sb2PblEvent {
+  studyId String @map("study_id")
+  study Sb2PblStudy @relation(fields: [studyId], references: [id])
+  sequence Int
+  event Json @default("{}")
+  createdAt DateTime @default(now()) @map("created_at")
+  @@id([studyId, sequence])
+  @@map("sb2_pbl_events")
+}

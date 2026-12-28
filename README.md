@@ -1,153 +1,158 @@
 <div align="center">
 
-<img src="public/logo.svg" width="120" alt="Study Buddy logo" />
+<img src="logo.svg" width="128" alt="Study Buddy logo" />
 
 # Study Buddy
 
 **Your course. Your class. Your memory.**
 
-AI classroom, personal tutor and memory revision for BBA and MBA students, built from real 7th semester Finance and Banking course material.
+An AI classroom, personal tutor and memory revision companion for BBA and MBA
+students, built from real 7th semester Finance and Banking course material.
+Study Buddy teaches your chapters like a class, checks your practice like a
+tutor, and brings weak topics back before you forget them.
 
+[![Live site](https://img.shields.io/badge/Live-study--buddy--bba.vercel.app-0F766E)](https://study-buddy-bba.vercel.app)
 [![Next.js](https://img.shields.io/badge/Next.js-15-black)](https://nextjs.org)
-[![TypeScript](https://img.shields.io/badge/TypeScript-5-blue)](https://www.typescriptlang.org)
-[![Vercel](https://img.shields.io/badge/Deploy-Vercel-black)](https://vercel.com)
-[![License](https://img.shields.io/badge/License-MIT-green)](LICENSE)
+[![TypeScript](https://img.shields.io/badge/TypeScript-5-3178C6)](https://www.typescriptlang.org)
+[![OpenMAIC](https://img.shields.io/badge/Classroom-OpenMAIC-7FC8BC)](https://github.com/THU-MAIC/OpenMAIC)
+[![DeepTutor](https://img.shields.io/badge/Tutor-DeepTutor-0F766E)](https://github.com/HKUDS/DeepTutor)
+[![Neon](https://img.shields.io/badge/Database-Neon_Postgres-00E599)](https://neon.tech)
 
-[![Deploy with Vercel](https://vercel.com/button)](https://vercel.com/new/clone?repository-url=https%3A%2F%2Fgithub.com%2FSudiptoKumar%2FStudyBuddy&project-name=study-buddy-bba&repository-name=StudyBuddy)
-
-[Report Issue](https://github.com/SudiptoKumar/StudyBuddy/issues)
+**Live:** https://study-buddy-bba.vercel.app
 
 </div>
 
 ## Screenshots
 
-| Phone Home | Phone Class | Phone Practice |
+| Phone home | Phone class | Phone practice |
 |---|---|---|
-| <img src="public/screenshots/phone-home.png" width="220" alt="Study Buddy phone home" /> | <img src="public/screenshots/phone-class.png" width="220" alt="Study Buddy phone class" /> | <img src="public/screenshots/phone-practice.png" width="220" alt="Study Buddy phone practice" /> |
+| <img src="apps/studybuddy/public/screenshots/phone-home.png" width="220" alt="Study Buddy phone home" /> | <img src="apps/studybuddy/public/screenshots/phone-class.png" width="220" alt="Study Buddy phone class" /> | <img src="apps/studybuddy/public/screenshots/phone-practice.png" width="220" alt="Study Buddy phone practice" /> |
 
-<img src="public/screenshots/desktop-home.png" alt="Study Buddy desktop home" />
-
-<img src="public/screenshots/desktop-upload.png" alt="Study Buddy upload screen" />
-
-<img src="public/screenshots/desktop-formula.png" alt="Study Buddy CAPM LaTeX formula screen" />
-
-<img src="public/screenshots/phone-voice.png" width="220" alt="Study Buddy TinyASR voice download panel on phone" />
-
-<img src="public/screenshots/desktop-voice.png" alt="Study Buddy TinyASR voice panel on desktop" />
-
-## Introduction
-
-Study Buddy teaches your real chapters like a classroom, checks your practice like a tutor, and brings weak topics back before you forget. It starts with 6 real 7th semester courses: Working Capital Management, Investment Analysis and Portfolio Management, Econometrics, Credit and Risk Management in Banking, International Trade and Finance, and Management of Banking and Non-Banking Financial Institution.
+<img src="apps/studybuddy/public/screenshots/desktop-home.png" alt="Study Buddy desktop home" />
 
 ## Features
 
-- 6 real courses, 25 chapters, source labelled from course outlines, slides and books
-- Class mode: Teacher agent explains, Classmate agent asks discussion questions
-- Practice mode: quiz from your chapter, Tutor agent explains the mistake step
-- Memory mode: weak topics return after 1, 3, 7, 14 and 30 days
-- Report Help: report outline, data plan, presentation structure, viva preparation
-- Google Drive default source: Muse syncs 7th Semester folder into Neon index, no extra upload, no Google Cloud Console needed. PDF, PPTX, DOCX, XLSX, TXT, MD, images and more indexed with citations
-- Honest upload status per file: ready, needs OCR, needs convert, unsupported with reason
-- Notes export: Markdown, PDF and Word DOCX download
-- Telegram bot: courses, notes file, quiz, revision and report commands, document upload accepted
-- Dark mode, phone friendly, Lucide icons, no emojis in UI
-- LaTeX formulas with KaTeX, copy LaTeX button, formula sheet and step-by-step math per chapter
-- Tables with CSV download for Excel, risk-return chart, Mermaid flow diagrams, print-friendly notes
-- AI provider choice: server API key, student own API key, ChatGPT Codex sign-in personal mode, demo mode
-- Built on real base code: OpenMAIC math rendering adapted, DeepTutor memory scheduler ported, credit in NOTICE
-- Notebook per course: sources panel with source on/off context control, citations, transformations for summary, exam questions, formula sheet, simple explain and audio lesson script export, idea credit open-notebook by lfnovo (MIT), implemented in Study Buddy stack with no Docker or SurrealDB dependency
-- Socratic teach mode, slide lesson card, concept card and interactive CAPM beta widget, idea credit dsh-openmaic (THU-MAIC, MIT), implemented in Study Buddy stack with no DeepSeek Harness or external service dependency
-- Demo mode works without any key. Live AI turns on with one server secret
-- Voice input: optional TinyASR on-device speech to text, English and Bangla. Nothing downloads on first open; mic tap shows size first (about 37 MB English, 39 MB Bangla including engine), then download is SHA-256 checked and cached in browser. Audio stays on device. Browser voice fallback if TinyASR fails
+- **AI classroom** - chapter by chapter lessons with slides, narration style
+  teaching, worked examples and in-class questions, powered by the OpenMAIC
+  classroom model vendored in `apps/openmaic`.
+- **Personal tutor** - ask anything about your course and get step by step
+  answers with formulas rendered properly, powered by the DeepTutor tutor
+  model vendored in `services/deeptutor`.
+- **Memory revision** - weak topics are scheduled back for review before you
+  forget them, using spaced repetition.
+- **Real course material** - starts with 6 real 7th semester courses: Working
+  Capital Management, Investment Analysis and Portfolio Management,
+  Econometrics, Credit and Risk Management in Banking, International Trade
+  and Finance, and Management of Banking and Non-Banking Financial Institution.
+- **Your own sources** - upload PDF, DOCX and text notes, or sync a Google
+  Drive folder, and Study Buddy teaches from your material.
+- **Voice input** - speak your question with TinyASR speech recognition that
+  runs on your device after a one time model download.
+- **Formula library** - course formulas with clean math rendering, ready for
+  exam revision.
+- **Export** - save lessons and notes as documents for offline reading.
+- **Telegram companion** - revise and get reminders from Telegram.
+- **Phone first design** - calm teal and cream interface that works on a
+  phone and on desktop, in light and dark mode.
 
-## How It Works
+## How it works
 
-- Student opens a course and chapter
-- Teacher explains summary, formula, key points and Bangladesh example
-- Student practices quiz questions from that chapter only
-- Wrong answer saves the topic as weak with a revision date
-- Memory screen brings weak topics back before forgetting
-- Drive files are parsed server-side, chunks stored in Neon memory, answers cite file name. Optional add-file attach stays in Sources
+- **Website (`apps/studybuddy`)** - the Next.js app students actually open.
+  It holds the course catalog, the classroom and tutor screens, uploads,
+  exports and the API routes. This is the part deployed on Vercel.
+- **OpenMAIC classroom (`apps/openmaic`)** - the complete upstream OpenMAIC
+  codebase, vendored in full. Study Buddy ports its classroom core (lesson
+  structure, slide and whiteboard teaching flow, math rendering) into the
+  website so a chapter plays like a real class.
+- **DeepTutor tutor (`services/deeptutor`)** - the complete upstream DeepTutor
+  codebase, vendored in full. Its working tutor core (question answering,
+  memory scheduling) is ported into the website API; the full Python service
+  can also run on its own host. See `docs/BASE_CODE_99.md` for the honest
+  deployment picture.
+- **Neon Postgres** - stores courses, sources, progress and revision memory.
+- **Google Drive** - optional sync source for course files, so new notes in
+  Drive become teachable material.
+- **TinyASR** - on-device speech recognition for voice questions. Audio is
+  processed in the browser, not uploaded for transcription.
 
-## Privacy and Safety
+## Privacy and safety
 
-- AI keys and bot token stay on the server, never in browser code or repository
-- Student progress is saved in the browser by default
-- Voice audio is processed on device by TinyASR and is not uploaded. Browser voice fallback follows the browser provider rules
-- Database schema is ready for account memory across devices
-- Report Help gives structure and questions, not copy-paste reports
-- Every chapter shows its source material label
+- Your uploads and progress belong to you. They are stored to teach you, not
+  sold or used for advertising.
+- Voice recognition runs on your device with TinyASR after the model
+  downloads. Your voice audio is not sent to a transcription server.
+- Secrets live only in environment variables on the host. No keys are
+  committed to this repository.
+- AI answers can be wrong. Always check important formulas and exam answers
+  against your course book and teacher.
 
-## Tech Stack
+## Tech stack
 
-- Next.js 15 and React 19
-- TypeScript strict
-- Lucide icons
-- PostgreSQL Neon ready, Prisma schema included
-- OpenAI-compatible AI API, server-side only
-- Telegram Bot API webhook
-- Vercel hosting
+- Next.js 15 and React 19 with TypeScript for the website
+- OpenMAIC (MIT) for the AI classroom model
+- DeepTutor (Apache-2.0) for the personal tutor model
+- Neon serverless Postgres for data
+- Google Drive for optional source sync
+- TinyASR for on-device voice input
+- KaTeX for math, Mermaid for diagrams, Lucide for icons
+- Vercel for hosting the website
 
 ## Setup
 
-- Clone the repository
-- Run `npm install`
-- Copy `.env.example` names into Vercel Environment Variables or `.env.local`
-- Run `npm run dev` for local development
-- Run `npm run build` before deploy
+Requirements: Node.js 20 or newer, and a Neon Postgres database for full
+features.
 
-Environment variables, names only:
+```bash
+git clone <this repository>
+cd studybuddy
+npm install --prefix apps/studybuddy
+cp apps/studybuddy/.env.example apps/studybuddy/.env.local
+npm run dev
+```
 
-- `AI_API_KEY` turns live AI teacher on
-- `AI_BASE_URL` OpenAI-compatible provider base URL
-- `AI_MODEL` model name
-- `DATABASE_URL` Neon PostgreSQL connection for memory, chats, progress, Drive index
-- `DRIVE_FOLDER_ID` default 7th Semester folder
-- `SYNC_SECRET` protects Muse Drive index ingest, Vercel only. No Google Cloud Console, no card: Muse syncs Drive through its connected Drive, app reads Neon index
-- `TELEGRAM_BOT_TOKEN` from BotFather
-- `TELEGRAM_WEBHOOK_SECRET` random secret for webhook check
-- `NEXT_PUBLIC_SITE_URL` live website URL
+Then open the local address printed in the terminal. Fill in the environment
+variables named in `docs/BASE_CODE_99.md` (names only there, values stay
+private). Without a database and AI keys the site still loads its built in
+course material, but tutor answers, uploads and memory need them configured.
 
-Telegram bot connection:
+Useful root commands:
 
-- Open Telegram, message BotFather, create a bot named Study Buddy
-- Add the token as `TELEGRAM_BOT_TOKEN` in Vercel, never in chat or code
-- Set webhook to `https://YOUR-DOMAIN/api/telegram` with the secret token header
+- `npm run dev` - run the website locally
+- `npm run build` - production build of the website
+- `npm run start` - serve the production build
+- `npm run verify-copy` - prove the vendored OpenMAIC and DeepTutor copies
+  are complete and byte identical to upstream
 
-## Project Structure
+## Project structure
 
-- `app/` pages and API routes: chat, export, upload, telegram
-- `components/StudyApp.tsx` main study interface
-- `lib/courses.ts` real course and chapter brain
-- `lib/notes.ts` notes generation
-- `lib/telegram.ts` Telegram bot logic
-- `prisma/schema.prisma` student memory database schema
-- `public/` logo variants and screenshots
+- `apps/studybuddy` - the Study Buddy website (deployed on Vercel)
+- `apps/openmaic` - full upstream OpenMAIC source, vendored unchanged
+- `services/deeptutor` - full upstream DeepTutor source, vendored unchanged
+- `scripts/verify-copy.mjs` - copy completeness and hash proof
+- `docs/BASE_CODE_99.md` - architecture, upstream commits, copy evidence,
+  licences, environment names and deployment notes
+- `docs/copy-verification.txt` - saved output of the copy proof
+- `logo.svg` - Study Buddy logo (teal and cream arched lamp)
+- `NOTICE` - third party attributions
 
-## Credits
+## Data and credits
 
-- Classroom agent idea inspired by OpenMAIC by THU-MAIC, MIT License
-- Personal tutor and memory idea inspired by DeepTutor by HKUDS, Apache-2.0 License
-- Study Buddy code, name, logo and course content structure are original
-- Course topics from the author 7th semester Finance and Banking material
+Study Buddy is built on generous open source work. Full licence texts stay
+with each vendored copy, and attributions are collected in `NOTICE`.
+
+- **OpenMAIC** by THU-MAIC - AI classroom engine, MIT licence.
+  https://github.com/THU-MAIC/OpenMAIC
+- **DeepTutor** by HKUDS - personal tutor engine, Apache-2.0 licence.
+  https://github.com/HKUDS/DeepTutor
+- **dsh-openmaic** - OpenMAIC integration reference and ideas.
+- **open-notebook** - source notebook and study material ideas.
+- **TinyASR** - on-device speech recognition for voice input.
+
+Course structure follows real 7th semester BBA Finance and Banking material
+from PSTU. Built in course notes are study aids, not official university
+publications.
 
 ## Author
 
-Built by [Sudipto Kumar](https://github.com/SudiptoKumar), BBA Finance and Banking student at PSTU.
-
-## License
-
-MIT. See [LICENSE](LICENSE).
-
-## Base Code and Credits
-
-- OpenMAIC by THU-MAIC, Tsinghua University, MIT License. Adapted file: `lib/openmaic/math-text.ts` from OpenMAIC `lib/quiz/math-text.ts`, local KaTeX safe options. License: `licenses/OpenMAIC-LICENSE.txt`
-- DeepTutor by HKUDS, University of Hong Kong, Apache License 2.0. Adapted file: `lib/deeptutor/scheduler.ts`, TypeScript port of DeepTutor `deeptutor/learning/scheduler.py` interval sequences. License: `licenses/DeepTutor-LICENSE.txt`, notices in `NOTICE`
-- ChatGPT sign-in route follows DeepTutor experimental Codex OAuth design. Each user signs in with their own ChatGPT plan. Claude.ai login in third-party apps is not permitted by Anthropic, so Claude uses API key only
-- Full proof list: `docs/BASE_CODE.md`
-- tinyasr by dkaraush, GNU GPL v3.0 or later. Optional voice engine and English/Bengali models load in browser from pinned upstream commit `39021c5372df3d311c9968583c60331e03ab097b` after student tap, SHA-256 checked, no model committed here. Worker glue adapted from upstream `web/index.html`. License: `licenses/TinyASR-GPL-3.0.txt`, source: https://github.com/dkaraush/tinyasr
-
-## Drive sync, no console
-Muse has Drive connected. Muse runs `node scripts/sync-drive-to-neon.mjs` to index the 7th Semester folder into Neon. Study Buddy reads the Neon index by default, answers cite file name, no extra upload, no Google Cloud Console, no card. Neon free project `StudyBuddy` in Karn's existing Neon account, Singapore region, `DATABASE_URL` and `SYNC_SECRET` in Vercel only.
-
-Neon project StudyBuddy, Singapore, database studybuddy. DATABASE_URL in Vercel Production.
+Made by **Sudipto Kumar** - BBA Finance and Banking student at PSTU, building
+tools that help students learn their real courses.

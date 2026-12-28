@@ -1,36 +1,73 @@
 Study Buddy
 Copyright (c) 2026 Sudipto Kumar
 
-This product includes adapted code from:
+Study Buddy is built on the open source projects below. Their full source
+is vendored in this monorepo, unchanged, with licence texts kept in place.
+See docs/BASE_CODE_99.md for pinned commits and copy completeness proof.
 
-OpenMAIC
+----------------------------------------------------------------------
+
+OpenMAIC (apps/openmaic)
+https://github.com/THU-MAIC/OpenMAIC
+Pinned commit: b775deb29de47b321d01d82feba6a8693dc8e7d6
+
+MIT License
+
 Copyright (c) 2026 THU-MAIC
-Licensed under the MIT License. See licenses/OpenMAIC-LICENSE.txt.
-Adapted file: lib/openmaic/math-text.ts, from OpenMAIC lib/quiz/math-text.ts.
-Modified 2026-12-28: local KaTeX safe options replace the @openmaic/dsl import.
 
-DeepTutor
-Copyright HKUDS and DeepTutor contributors
-Licensed under the Apache License, Version 2.0.
-See licenses/DeepTutor-LICENSE.txt and
-licenses/DeepTutor-THIRD_PARTY_NOTICES.md.
-Adapted file: lib/deeptutor/scheduler.ts, TypeScript port of interval
-sequences and constants from DeepTutor deeptutor/learning/scheduler.py.
-Modified 2026-12-28: ported to TypeScript for the browser memory screen.
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
 
-ChatGPT Codex sign-in route follows the DeepTutor experimental Codex
-OAuth design, where each user signs in with their own ChatGPT plan.
-No user token is stored in this repository.
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
 
-tinyasr
-Copyright dkaraush and tinyasr contributors
-Licensed under the GNU General Public License v3.0 or later.
-See licenses/TinyASR-GPL-3.0.txt.
-Source: https://github.com/dkaraush/tinyasr
-Pinned commit: 39021c5372df3d311c9968583c60331e03ab097b
-Use: optional on-device voice input. WebAssembly engine and English/Bengali
-models download from the pinned upstream commit only after the student taps
-Download, are SHA-256 checked, and are cached in the browser. No model or
-engine binary is committed to this repository. Worker glue in
-components/VoiceInput.tsx is adapted from upstream web/index.html.
-Silero VAD model is included in the tinyasr model set; see upstream notices.
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+
+----------------------------------------------------------------------
+
+DeepTutor (services/deeptutor)
+https://github.com/HKUDS/DeepTutor
+Version: v1.7.7
+Pinned commit: 37d9d984683e014a17c01751baf391dbe2933eec
+
+Licensed under the Apache License, Version 2.0 (the "License");
+you may not use this file except in compliance with the License.
+You may obtain a copy of the License at
+
+    http://www.apache.org/licenses/LICENSE-2.0
+
+Unless required by applicable law or agreed to in writing, software
+distributed under the License is distributed on an "AS IS" BASIS,
+WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+See the License for the specific language governing permissions and
+limitations under the License.
+
+The full Apache License 2.0 text is in services/deeptutor/LICENSE.
+DeepTutor's own third party notices are in
+services/deeptutor/THIRD_PARTY_NOTICES.md.
+
+----------------------------------------------------------------------
+
+Additional credits
+
+- dsh-openmaic - OpenMAIC integration reference and ideas.
+- open-notebook - source notebook and study material ideas.
+- TinyASR - on-device speech recognition used for voice input in the
+  Study Buddy website. TinyASR remains under its own licence; see its
+  upstream project for terms.
+
+----------------------------------------------------------------------
+
+Trademarks and project names above belong to their respective owners.
+Study Buddy is an independent project and is not endorsed by THU-MAIC,
+HKUDS, or the other credited projects.

@@ -1,5 +1,34 @@
-node_modules
-.next
-.env*.local
+# Dependencies and build output only. Upstream source in apps/openmaic
+# and services/deeptutor is never excluded: patterns that could match
+# upstream folders (data, build) are anchored to the root or the website.
+node_modules/
+.next/
+
+# Environment and secrets (example files stay tracked, including upstream)
 .env
+.env.*
+!.env.example
+
+# Local data and uploads (root and website only, not upstream data folders)
+/data/
+apps/studybuddy/data/
+*.db
+*.sqlite
+*.sqlite3
+
+# Python caches (DeepTutor service)
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.venv/
+venv/
+
+# TypeScript and tooling caches
+*.tsbuildinfo
+.turbo/
+.cache/
+
+# Logs and OS files
 *.log
+.DS_Store
+Thumbs.db

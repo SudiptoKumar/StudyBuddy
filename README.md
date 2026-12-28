@@ -51,6 +51,7 @@ Study Buddy teaches your real chapters like a classroom, checks your practice li
 - Tables with CSV download for Excel, risk-return chart, Mermaid flow diagrams, print-friendly notes
 - AI provider choice: server API key, student own API key, ChatGPT Codex sign-in personal mode, demo mode
 - Built on real base code: OpenMAIC math rendering adapted, DeepTutor memory scheduler ported, credit in NOTICE
+- Notebook per course: sources panel with source on/off context control, citations, transformations for summary, exam questions, formula sheet, simple explain and audio lesson script export, idea credit open-notebook by lfnovo (MIT), implemented in Study Buddy stack with no Docker or SurrealDB dependency
 - Socratic teach mode, slide lesson card, concept card and interactive CAPM beta widget, idea credit dsh-openmaic (THU-MAIC, MIT), implemented in Study Buddy stack with no DeepSeek Harness or external service dependency
 - Demo mode works without any key. Live AI turns on with one server secret
 

@@ -11,14 +11,14 @@ students, built from real 7th semester Finance and Banking course material.
 Study Buddy teaches your chapters like a class, checks your practice like a
 tutor, and brings weak topics back before you forget them.
 
-[![Live site](https://img.shields.io/badge/Live-study--buddy--bba.vercel.app-0F766E)](https://study-buddy-bba.vercel.app)
+[![Live site](https://img.shields.io/badge/Live-studybuddybba.vercel.app-0F766E)](https://studybuddybba.vercel.app)
 [![Next.js](https://img.shields.io/badge/Next.js-15-black)](https://nextjs.org)
 [![TypeScript](https://img.shields.io/badge/TypeScript-5-3178C6)](https://www.typescriptlang.org)
 [![OpenMAIC](https://img.shields.io/badge/Classroom-OpenMAIC-7FC8BC)](https://github.com/THU-MAIC/OpenMAIC)
 [![DeepTutor](https://img.shields.io/badge/Tutor-DeepTutor-0F766E)](https://github.com/HKUDS/DeepTutor)
 [![Neon](https://img.shields.io/badge/Database-Neon_Postgres-00E599)](https://neon.tech)
 
-**Live:** https://study-buddy-bba.vercel.app
+**Live:** https://studybuddybba.vercel.app
 
 </div>
 

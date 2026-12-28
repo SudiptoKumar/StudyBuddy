@@ -2,7 +2,7 @@
 // Run by Muse when Karn adds files:
 //   node scripts/sync-drive-to-neon.mjs
 // Writes index to Neon directly if DATABASE_URL is in Muse env, else posts to
-// https://study-buddy-bba.vercel.app/api/sources/ingest with SYNC_SECRET header,
+// https://studybuddybba.vercel.app/api/sources/ingest with SYNC_SECRET header,
 // else saves local index JSON outside repo for later ingest. Secrets never in repo.
 import { execFileSync } from "child_process";
 import fs from "fs"; import path from "path"; import os from "os";
@@ -62,6 +62,6 @@ if(process.env.DATABASE_URL){
  }
  console.log("Neon index updated.");
 } else if(process.env.SYNC_SECRET){
- const r=await fetch("https://study-buddy-bba.vercel.app/api/sources/ingest",{method:"POST",headers:{"Content-Type":"application/json","x-sync-secret":process.env.SYNC_SECRET},body:JSON.stringify({files:index})});
+ const r=await fetch("https://studybuddybba.vercel.app/api/sources/ingest",{method:"POST",headers:{"Content-Type":"application/json","x-sync-secret":process.env.SYNC_SECRET},body:JSON.stringify({files:index})});
  console.log("Ingest:",r.status,await r.text());
 } else console.log("No DATABASE_URL/SYNC_SECRET in Muse env: index local only, Neon ingest pending credential route.");

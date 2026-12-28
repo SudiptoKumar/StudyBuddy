@@ -1021,20 +1021,13 @@ export default function StudyApp() {
           >
             <Menu />
           </button>
-          <img
-            className="mobile"
-            src="/logo.svg"
-            alt=""
-            width="28"
-            height="28"
-          />
           <button
             className="backHome"
             aria-label="Return to chat"
             onClick={() => go("home")}
           >
             {view === "home"
-              ? "Study Buddy"
+              ? "Home"
               : view === "class"
                 ? chapter.title
                 : view === "course"

@@ -789,6 +789,7 @@ export default function StudyApp() {
   }, [view, chat]);
   const locked = busy || classroomBusy || tutorBusy;
   function go(v: View) {
+    window.scrollTo({ top: 0, behavior: "instant" as ScrollBehavior });
     setNotice("");
     setDrawer(false);
     setView(v);
@@ -1053,7 +1054,7 @@ export default function StudyApp() {
             <SquarePen />
           </button>
         </header>
-        <main id="main" tabIndex={-1}>
+        <main id="main" tabIndex={-1} key={view}>
           {notice && (
             <div className="toast" role="status">
               {notice}
@@ -2180,7 +2181,7 @@ export default function StudyApp() {
         </main>
         <nav className="bottom-nav" aria-label="Main">
           {([["home","Home",Home],["courses","Courses",BookOpen],["classroom","Classroom",Presentation],["practice","Practice",SquareCheck],["memory","Memory",Brain]] as [View,string,typeof Wallet][]).map(([v,name,I])=>(
-            <button key={v} aria-label={name} title={name} aria-current={view===v?"page":undefined} onClick={()=>go(v)}><I size={24} strokeWidth={view===v?2.2:1.9} fill={view===v?"currentColor":"none"} aria-hidden /></button>
+            <button key={v} aria-label={name} title={name} aria-current={view===v?"page":undefined} onClick={(e)=>{e.currentTarget.blur();go(v);}}><I size={24} strokeWidth={view===v?2.2:1.9} fill={view===v?"currentColor":"none"} aria-hidden /></button>
           ))}
         </nav>
       </div>

@@ -523,3 +523,31 @@ body:has(dialog[open]) {
   .work :is(.tutor-composer){bottom:calc(64px + env(safe-area-inset-bottom))}
 }
 @media(prefers-reduced-motion:reduce){.work .pill .round,.work .bottom-nav button,.work .bottom-nav button svg{transition:none}}
+
+/* Overlap / tap / ghost fix (Karn phone video):
+   1. Composer sticky only in chat (.start/.thread). On short pages
+      (Classroom/Course/Class/Practice/Tutor) sticky bottom pulled the pill
+      up over content above it, e.g. Generate classroom. Static in-flow there.
+   2. Tap effect icon only, Muse style: bottom-nav and header buttons never
+      get a square background in hover/active/focus/current state. Touch tap
+      was leaving :hover stuck with surface-2 background.
+   3. Header fully opaque canvas so scrolled text cannot ghost through it. */
+.work .bar{background:var(--sb-canvas)}
+.work main :is(.write.pill,.tutor-composer){position:static}
+.work main :is(.start,.thread) .write.pill{position:sticky;bottom:max(env(safe-area-inset-bottom),10px)}
+@media(max-width:1023px){.work main :is(.start,.thread) .write.pill{bottom:calc(64px + env(safe-area-inset-bottom))}}
+.work .bottom-nav button,
+.work .bottom-nav button:hover,
+.work .bottom-nav button:active,
+.work .bottom-nav button:focus,
+.work .bottom-nav button:focus-visible,
+.work .bottom-nav button[aria-current="page"],
+.work .bar button.round,
+.work .bar button.round:hover,
+.work .bar button.round:active,
+.work .bar button.round:focus,
+.work .bar button.round:focus-visible{background:transparent!important;transition:color .12s ease,opacity .12s ease}
+.work .bar button.round svg{transition:transform .12s ease}
+.work .bar button.round:active{opacity:.65}
+.work .bar button.round:active svg{transform:scale(.86)}
+@media(prefers-reduced-motion:reduce){.work .bar button.round,.work .bar button.round svg{transition:none}}

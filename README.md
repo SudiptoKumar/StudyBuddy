@@ -24,11 +24,11 @@ tutor, and brings weak topics back before you forget them.
 
 ## Screenshots
 
-| Phone home | Phone class | Phone practice |
+| Phone home | Phone class | Phone tutor |
 |---|---|---|
-| <img src="apps/studybuddy/public/screenshots/phone-home.png" width="220" alt="Study Buddy phone home" /> | <img src="apps/studybuddy/public/screenshots/phone-class.png" width="220" alt="Study Buddy phone class" /> | <img src="apps/studybuddy/public/screenshots/phone-practice.png" width="220" alt="Study Buddy phone practice" /> |
+| <img src="apps/studybuddy/public/screenshots/redo-phone-home.png" width="220" alt="Study Buddy phone home" /> | <img src="apps/studybuddy/public/screenshots/redo-phone-classroom.png" width="220" alt="Study Buddy phone class" /> | <img src="apps/studybuddy/public/screenshots/redo-phone-tutor.png" width="220" alt="Study Buddy phone practice" /> |
 
-<img src="apps/studybuddy/public/screenshots/desktop-home.png" alt="Study Buddy desktop home" />
+<img src="apps/studybuddy/public/screenshots/redo-laptop-classroom.png" alt="Study Buddy laptop classroom" />
 
 ## Features
 

@@ -1,0 +1,387 @@
+html {
+  scroll-behavior: auto;
+}
+body:has(dialog[open]) {
+  overflow: hidden;
+}
+.work {
+  display: flex;
+  align-items: flex-start;
+  overflow-wrap: anywhere;
+}
+.work button {
+  font: inherit;
+  cursor: pointer;
+  transition: background var(--fast);
+}
+.work button:active {
+  transform: none;
+  opacity: 0.78;
+}
+.work button:disabled {
+  cursor: default;
+  opacity: 0.52;
+}
+.work button:not(.btn, .option, .send-btn) {
+  background: transparent;
+  color: inherit;
+  border: 0;
+}
+.work button:not(:disabled):hover:not(.btn, .send),
+.work button[aria-current="page"] {
+  background: var(--surface-2);
+}
+.work :focus-visible {
+  outline: var(--ring) solid var(--brand);
+  outline-offset: var(--ring);
+}
+.work svg:not(.mermaid-box svg) {
+  width: var(--icon);
+  height: var(--icon);
+  flex: none;
+}
+.work aside,
+.work dialog {
+  width: var(--sb-sidebar-width);
+  background: var(--sb-sidebar);
+  color: inherit;
+  padding: 0;
+  border: 0;
+  flex: none;
+}
+.work aside {
+  position: sticky;
+  top: 0;
+}
+.work dialog {
+  margin: 0;
+  max-height: none;
+  width: min(72vw, 17.5rem);
+}
+.work dialog::backdrop {
+  background: var(--scrim);
+}
+.work nav,
+.desk {
+  display: flex;
+  flex-direction: column;
+}
+.work nav {
+  padding: var(--space-2);
+  height: 100dvh;
+  font-size: var(--label);
+  padding-block: max(env(safe-area-inset-top), var(--space-2))
+    max(env(safe-area-inset-bottom), var(--space-2));
+}
+.railScroll {
+  overflow: auto;
+  flex: 1;
+}
+.work nav button,
+.railTop,
+.bar,
+.tools,
+.actions,
+.line,
+.round {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+}
+.work nav button,
+.line button,
+.round,
+.actions button,
+.tools button,
+.work .chapter-row {
+  min-height: var(--sb-target);
+  padding: var(--space-2);
+  border-radius: var(--sb-radius);
+  text-align: left;
+}
+.work nav button {
+  width: 100%;
+  min-height: calc(var(--sb-target) - var(--space-2));
+}
+.work .round,
+.actions button,
+.line button:not(:first-child) {
+  display: grid;
+  place-items: center;
+  width: var(--sb-target);
+  flex: none;
+}
+.railTop,
+.bar {
+  height: var(--header);
+  justify-content: space-between;
+  padding-inline: var(--space-2);
+}
+.recents h4,
+.work small {
+  display: block;
+  color: var(--muted);
+  font-weight: 400;
+}
+.recents h4 {
+  padding-inline: var(--space-2);
+}
+.compact aside {
+  width: var(--rail);
+}
+.compact aside :is(span, img, .recents),
+.work .mobile {
+  display: none;
+}
+.compact aside :is(button, .railTop) {
+  justify-content: center;
+}
+.desk {
+  flex: 1;
+  min-width: 0;
+}
+.bar {
+  position: sticky;
+  top: 0;
+  background: var(--surface);
+  z-index: 5;
+  padding-inline: var(--space-4);
+}
+.bar .backHome {
+  text-align: left;
+  min-height: var(--sb-target);
+  flex: 1;
+  min-width: 0;
+  font-weight: 550;
+  overflow: auto;
+  white-space: nowrap;
+}
+.desk main {
+  max-width: calc(var(--sb-chat-width) + var(--space-8));
+  margin: auto;
+  width: 100%;
+  padding: var(--space-4);
+  outline: none;
+  line-height: 1.6;
+}
+.work .context {
+  max-width: 100%;
+  background: transparent;
+  border: 0;
+  color: var(--muted);
+  font-size: var(--label);
+  margin-bottom: var(--space-4);
+  min-height: var(--sb-target);
+}
+.start,
+.thread {
+  display: flex;
+  flex-direction: column;
+  min-height: calc(
+    100dvh - var(--header) - var(--sb-target) - var(--space-8) - var(--space-4)
+  );
+  gap: var(--space-6);
+}
+.start {
+  justify-content: center;
+  padding-bottom: 15vh;
+}
+.start h1 {
+  font-size: var(--big);
+  font-weight: 500;
+  letter-spacing: -0.025em;
+  text-align: center;
+  margin: 0;
+}
+.work :is(.write, .tutor-composer) {
+  position: sticky;
+  bottom: max(env(safe-area-inset-bottom), var(--space-2));
+  padding: var(--space-3);
+  border: var(--hair) solid var(--border);
+  border-radius: var(--sb-composer-radius);
+  background: var(--surface);
+  box-shadow: var(--shadow-write);
+  z-index: 3;
+}
+.thread .write {
+  margin-top: auto;
+}
+.work :is(textarea, input, select) {
+  font: inherit;
+  font-size: var(--copy);
+  color: var(--text);
+  background: var(--surface);
+  max-width: 100%;
+}
+.work
+  :is(
+    textarea,
+    input:not([type="checkbox"], [type="range"]),
+    select:not(.context)
+  ) {
+  width: 100%;
+  padding: var(--space-3);
+  border: var(--hair) solid var(--control);
+  border-radius: var(--radius-sm);
+}
+.work .write textarea {
+  border: none;
+  resize: none;
+  field-sizing: content;
+  max-height: 30dvh;
+  display: block;
+  padding: var(--space-2);
+}
+.tools button:nth-child(2) {
+  margin-right: auto;
+  font-size: var(--label);
+}
+.work .send,
+.work .btn:not(.secondary),
+.work .send-btn,
+.work .btn:not(.secondary):hover {
+  background: var(--text);
+  color: var(--surface);
+  border-radius: var(--pill);
+}
+.work .btn.secondary {
+  background: var(--surface-2);
+  color: var(--text);
+  border: none;
+  border-radius: var(--pill);
+}
+.mine {
+  max-width: 85%;
+  align-self: end;
+  border-radius: var(--radius);
+  padding: var(--space-3) var(--space-4);
+  background: var(--surface-2);
+}
+.reply,
+.mine {
+  white-space: pre-wrap;
+}
+.actions {
+  gap: 0;
+  color: var(--muted);
+}
+.work .panel,
+.work .study-block,
+.work .formula,
+.work .formula-box {
+  padding: 0;
+  background: transparent;
+  box-shadow: none;
+  border: 0;
+}
+.work .panel {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-4);
+}
+.work .chapter-row,
+.line {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  border: none;
+}
+.line button:first-child,
+.chapter-row span:first-child,
+.chapter-row span:first-of-type {
+  flex: 1;
+  min-width: 0;
+}
+.work summary {
+  cursor: pointer;
+  padding-block: var(--space-3);
+}
+.work .option {
+  border: var(--hair) solid var(--control);
+  background: var(--surface);
+  color: var(--text);
+}
+.work .option:disabled {
+  opacity: 1;
+}
+.work .option.correct {
+  border-color: var(--success);
+  color: var(--success);
+}
+.work .option.wrong {
+  border-color: var(--error);
+  color: var(--error);
+}
+.work .toast {
+  position: fixed;
+  bottom: 20%;
+  left: 50%;
+  transform: translateX(-50%);
+  background: var(--text);
+  color: var(--surface);
+  border-radius: var(--radius);
+  padding: var(--space-3);
+  z-index: 8;
+}
+.work .voice-panel {
+  position: fixed;
+  right: var(--space-4);
+  bottom: var(--space-4);
+  max-height: 75dvh;
+  overflow: auto;
+  box-shadow: var(--shadow-write);
+}
+@media (max-width: 1023px) {
+  .work aside {
+    display: none;
+  }
+  .work .mobile {
+    display: grid;
+  }
+  .work nav button {
+    min-height: var(--sb-target);
+  }
+  .bar {
+    padding-inline: var(--space-2);
+    gap: var(--space-1);
+  }
+  .start {
+    padding-bottom: 0;
+  }
+  .start h1 {
+    margin-block: auto;
+  }
+  .work .write {
+    padding: var(--space-2);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .work button {
+    transition: none;
+  }
+}
+
+.work .voice-panel .btn {
+  white-space: normal;
+}
+.work .tools > button:nth-child(2) {
+  margin-right: auto;
+}
+.work .tools .voice-panel button {
+  margin: 0;
+}
+.work .panel > * {
+  min-width: 0;
+}
+.work .panel .row {
+  flex-wrap: wrap;
+}
+.work .chapter-row span {
+  overflow-wrap: anywhere;
+}
+.work main#main:focus { outline: none; } .work .toast {pointer-events:none;}
+.work select.context{width:100%;max-width:100%;min-height:var(--sb-target);padding-inline:var(--space-3);border:none;background:transparent;color:var(--muted);text-overflow:ellipsis;white-space:nowrap;overflow:hidden}
+
+.brandMark{display:flex;align-items:center;gap:var(--space-2);font-weight:650;white-space:nowrap}.compact aside .brandMark strong{display:none}
+@media(max-width:1023px){.work dialog nav{padding-inline:var(--space-2)}.work dialog nav button{min-height:2.75rem;padding-block:var(--space-1)}}

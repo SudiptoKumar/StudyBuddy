@@ -488,13 +488,16 @@ body:has(dialog[open]) {
 .work .account-row{display:flex;align-items:center;gap:10px}
 .work .account-avatar{width:38px;height:38px;flex:none;display:grid;place-items:center;border-radius:50%;background:var(--surface-2);font-weight:700}
 
-/* Bottom nav 4 icons below composer, Muse style */
+/* Bottom nav 4 icons below composer, Muse style.
+   flex-direction/height/padding reset: .work nav (sidebar) is a 100dvh column
+   and must not leak into this row, or icons stack and clip below the screen. */
 .work .bottom-nav{display:none}
 @media(max-width:1023px){
-  .work .bottom-nav{position:fixed;left:0;right:0;bottom:0;z-index:6;display:flex;justify-content:space-around;align-items:center;height:calc(52px + env(safe-area-inset-bottom));padding-bottom:env(safe-area-inset-bottom);background:var(--sb-canvas);border-top:1px solid var(--border)}
-  .work .bottom-nav button{width:52px;height:48px;display:grid;place-items:center;border-radius:14px;color:var(--muted);background:transparent;border:0}
-  .work .bottom-nav button[aria-current="page"]{color:var(--text)}
-  .work .write.pill,.work :is(.write,.tutor-composer){bottom:calc(60px + env(safe-area-inset-bottom))}
-  .work .desk main{padding-bottom:calc(76px + env(safe-area-inset-bottom))}
-  .work .attach-sheet{bottom:calc(64px + env(safe-area-inset-bottom))}
+  .work .bottom-nav{position:fixed;left:0;right:0;bottom:0;z-index:6;display:flex;flex-direction:row;justify-content:space-evenly;align-items:center;height:calc(56px + env(safe-area-inset-bottom));padding:0 8px env(safe-area-inset-bottom);background:var(--sb-canvas);border-top:0}
+  .work .bottom-nav button{flex:1 1 0;min-width:0;width:auto;min-height:52px;height:52px;padding:0;display:grid;place-items:center;border-radius:14px;color:var(--muted);background:transparent;border:0}
+  .work .bottom-nav button svg{width:24px;height:24px}
+  .work .bottom-nav button[aria-current="page"]{color:var(--text);background:transparent}
+  .work .write.pill,.work :is(.write,.tutor-composer){bottom:calc(64px + env(safe-area-inset-bottom))}
+  .work .desk main{padding-bottom:calc(88px + env(safe-area-inset-bottom))}
+  .work .attach-sheet{bottom:calc(128px + env(safe-area-inset-bottom))}
 }

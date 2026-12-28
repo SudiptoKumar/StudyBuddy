@@ -1,0 +1,23 @@
+Study Buddy
+Copyright (c) 2026 Sudipto Kumar
+
+This product includes adapted code from:
+
+OpenMAIC
+Copyright (c) 2026 THU-MAIC
+Licensed under the MIT License. See licenses/OpenMAIC-LICENSE.txt.
+Adapted file: lib/openmaic/math-text.ts, from OpenMAIC lib/quiz/math-text.ts.
+Modified 2026-12-28: local KaTeX safe options replace the @openmaic/dsl import.
+
+DeepTutor
+Copyright HKUDS and DeepTutor contributors
+Licensed under the Apache License, Version 2.0.
+See licenses/DeepTutor-LICENSE.txt and
+licenses/DeepTutor-THIRD_PARTY_NOTICES.md.
+Adapted file: lib/deeptutor/scheduler.ts, TypeScript port of interval
+sequences and constants from DeepTutor deeptutor/learning/scheduler.py.
+Modified 2026-12-28: ported to TypeScript for the browser memory screen.
+
+ChatGPT Codex sign-in route follows the DeepTutor experimental Codex
+OAuth design, where each user signs in with their own ChatGPT plan.
+No user token is stored in this repository.

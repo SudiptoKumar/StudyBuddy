@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { randomUUID } from "crypto";
 import { db } from "@/lib/db";
-import { ensureAuthSchema, hashPassword, verifyPassword, createSession, sessionCookie, userFromRequest, SESSION_COOKIE, savedAiForUser } from "@/lib/auth";
+import { ensureAuthSchema, hashPassword, verifyPassword, createSession, sessionCookie, userFromRequest, SESSION_COOKIE, savedAiForUser, deleteSession } from "@/lib/auth";
 const clean = (s: unknown, n = 200) => String(s ?? "").trim().slice(0, n);
 async function withSettings(user: any, extra: any = {}) { const s = await savedAiForUser(user.id); return { ok: true, user, ai: s ? { provider: s.provider, baseUrl: s.baseUrl, model: s.model, hasKey: s.hasKey } : null, ...extra }; }
 export async function GET(req: NextRequest) { const user = await userFromRequest(req); if (!user) return NextResponse.json({ ok: false, user: null }); return NextResponse.json(await withSettings(user)); }
@@ -9,7 +9,7 @@ export async function POST(req: NextRequest) {
   const sql = db(); if (!sql) return NextResponse.json({ ok: false, error: "Database not connected" }, { status: 503 });
   await ensureAuthSchema();
   const b = await req.json().catch(() => ({})); const action = clean(b.action, 20);
-  if (action === "logout") { const res = NextResponse.json({ ok: true }); res.headers.set("Set-Cookie", `${SESSION_COOKIE}=; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age=0`); return res; }
+  if (action === "logout") { await deleteSession(req); const res = NextResponse.json({ ok: true }); res.headers.set("Set-Cookie", `${SESSION_COOKIE}=; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age=0`); return res; }
   const email = clean(b.email).toLowerCase(); const password = String(b.password ?? "");
   if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) return NextResponse.json({ ok: false, error: "Enter a valid email" }, { status: 400 });
   if (password.length < 8) return NextResponse.json({ ok: false, error: "Password minimum 8 characters" }, { status: 400 });

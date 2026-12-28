@@ -30,3 +30,4 @@ export async function savedAiForUser(userId: string) {
   let key = ""; try { key = decryptSecret(rows[0].key_encrypted || ""); } catch { key = ""; }
   return { provider: rows[0].provider || "", baseUrl: rows[0].base_url || "", model: rows[0].model || "", key, hasKey: !!key };
 }
+export async function deleteSession(req: Request) { const sql=db(); if(!sql) return; const m=(req.headers.get("cookie")||"").match(new RegExp(SESSION_COOKIE+"=([^;]+)")); if(m){ await ensureAuthSchema(); await sql`DELETE FROM sb_sessions WHERE token_hash=${sha(decodeURIComponent(m[1]))}`; } }

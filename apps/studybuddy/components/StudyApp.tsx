@@ -139,6 +139,7 @@ type Progress = Record<
   { mastery: number; due: string; weak: boolean; attempts: number }
 >;
 
+const MODELS: Record<string,string[]> = {"cerebras": ["llama-3.3-70b", "llama3.1-8b", "qwen-3-32b", "gpt-oss-120b"], "openai": ["gpt-4o-mini", "gpt-4o", "gpt-4.1-mini", "gpt-4.1"], "anthropic": ["claude-3-5-haiku-latest", "claude-3-7-sonnet-latest", "claude-3-5-sonnet-latest"], "gemini": ["gemini-2.5-flash", "gemini-2.5-flash-lite", "gemini-2.5-pro", "gemini-2.0-flash"], "groq": ["llama-3.3-70b-versatile", "llama-3.1-8b-instant", "openai/gpt-oss-120b", "qwen/qwen3-32b"], "openrouter": ["openai/gpt-4o-mini", "google/gemini-2.5-flash", "anthropic/claude-3.5-haiku", "meta-llama/llama-3.3-70b-instruct", "deepseek/deepseek-chat"], "together": ["meta-llama/Llama-3.3-70B-Instruct-Turbo", "meta-llama/Meta-Llama-3.1-8B-Instruct-Turbo", "Qwen/Qwen2.5-72B-Instruct-Turbo", "deepseek-ai/DeepSeek-V3"], "mistral": ["mistral-small-latest", "mistral-medium-latest", "mistral-large-latest", "codestral-latest"], "deepseek": ["deepseek-chat", "deepseek-reasoner"], "xai": ["grok-3", "grok-3-mini", "grok-2-latest"], "nvidia": ["meta/llama-3.3-70b-instruct", "meta/llama-3.1-405b-instruct", "nvidia/llama-3.3-nemotron-super-49b-v1", "nvidia/nemotron-4-340b-instruct", "deepseek-ai/deepseek-r1"], "ollama": ["llama3.1", "llama3.2", "qwen2.5", "mistral", "gemma3"], "lmstudio": ["local-model"], "custom": []};
 export default function StudyApp() {
   const [ready, setReady] = useState(false);
   const [view, setView] = useState<View>("home");
@@ -159,7 +160,7 @@ export default function StudyApp() {
   const [provider, setProvider] = useState("cerebras");
   const [aiStatus, setAiStatus] = useState("");
   const [tg, setTg] = useState<{configured:boolean;bot?:string}>({configured:false});
-  const [menu, setMenu] = useState<""|"chapter"|"provider">("");
+  const [menu, setMenu] = useState<""|"chapter"|"provider"|"model">("");
   const [tgStatus, setTgStatus] = useState("");
   const [ownKey, setOwnKey] = useState("");
   const [ownBase, setOwnBase] = useState("https://api.cerebras.ai/v1");
@@ -1974,7 +1975,15 @@ export default function StudyApp() {
                 {provider!=="server"&&provider!=="demo"&&(<>
                   <div className="field"><label htmlFor="ownkey">API Key</label><input id="ownkey" type="password" autoComplete="off" value={ownKey} onChange={(e)=>setOwnKey(e.target.value)} placeholder="Paste API key" /></div>
                   <div className="field"><label htmlFor="ownbase">Base URL</label><input id="ownbase" value={ownBase} onChange={(e)=>setOwnBase(e.target.value)} /></div>
-                  <div className="field"><label htmlFor="ownmodel">Model</label><input id="ownmodel" list="model-list" value={ownModel} onChange={(e)=>setOwnModel(e.target.value)} /><datalist id="model-list"><option value="gemini-2.5-flash"/><option value="gemini-2.5-flash-lite"/><option value="gemini-2.5-pro"/><option value="llama-3.3-70b"/><option value="gpt-4o-mini"/><option value="claude-3-5-haiku-latest"/><option value="meta/llama-3.3-70b-instruct"/><option value="nvidia/llama-3.3-nemotron-super-49b-v1"/><option value="nvidia/nemotron-4-340b-instruct"/><option value="deepseek-ai/deepseek-r1"/></datalist></div>
+                  <div className="field"><label id="model-label">Model</label>
+                  <div className="pickerWrap">
+                  <button type="button" className="pickerBtn fieldBtn" aria-labelledby="model-label" aria-haspopup="listbox" aria-expanded={menu==="model"} onClick={()=>setMenu(menu==="model"?"":"model")}><span>{ownModel||"Choose model"}</span><ChevronDown size={16} aria-hidden /></button>
+                  {menu==="model"&&(<><button type="button" className="pickerScrim" aria-label="Close model menu" onClick={()=>setMenu("")} />
+                  <div className="pickerMenu" role="listbox" aria-label="Model">
+                  {((MODELS[provider]||[]) as string[]).map((m)=>(<button type="button" key={m} role="option" aria-selected={ownModel===m} className="pickerRow" onClick={()=>{setOwnModel(m);setAiStatus("");setMenu("");}}><span>{m}</span>{ownModel===m&&<Check size={16} aria-hidden />}</button>))}
+                  <div className="pickerCustom"><input aria-label="Custom model name" placeholder="Custom model name" value={ownModel} onChange={(e)=>setOwnModel(e.target.value)} /></div>
+                  </div></>)}
+                  </div></div>
                   <button className="btn" onClick={async()=>{setAiStatus("Checking...");try{const r=await fetch("/api/ai/check",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({provider,key:ownKey,baseUrl:ownBase,model:ownModel})});const d=await r.json();if(d.ok){localStorage.setItem("sb-ai",JSON.stringify({provider,key:ownKey,baseUrl:ownBase,model:ownModel}));setAiStatus("Connected and saved on this device");}else setAiStatus(d.error||"Check failed");}catch{setAiStatus("Check failed. Local providers need your computer running.");}}}>Check, Connect and Save</button>
                 </>)}
                 {aiStatus&&<p className="meta" role="status">{aiStatus}</p>}

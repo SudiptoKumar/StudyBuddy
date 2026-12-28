@@ -183,6 +183,10 @@ export default function StudyApp() {
   const [aiStatus, setAiStatus] = useState("");
   const [tg, setTg] = useState<{configured:boolean;bot?:string}>({configured:false});
   const [menu, setMenu] = useState<""|"chapter"|"provider"|"model">("");
+  const [attachOpen, setAttachOpen] = useState(false);
+  const photoRef = useRef<HTMLInputElement>(null);
+  const fileRef = useRef<HTMLInputElement>(null);
+  const cameraRef = useRef<HTMLInputElement>(null);
   const [tgStatus, setTgStatus] = useState("");
   const [ownKey, setOwnKey] = useState("");
   const [ownBase, setOwnBase] = useState("https://api.cerebras.ai/v1");
@@ -921,51 +925,59 @@ export default function StudyApp() {
   );
   const found = driveFiles.filter((f) => match(f.name));
   const composer = (
-    <div className="write" id="compose">
-      <textarea
-        rows={1}
-        maxLength={1000}
-        value={question}
-        disabled={busy}
-        aria-label="Ask anything"
-        placeholder="Ask anything"
-        onChange={(e) => setQuestion(e.target.value)}
-        onKeyDown={(e) => {
-          if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) {
-            e.preventDefault();
-            ask();
-          }
-        }}
-      />
-      <div className="tools">
-        <button
-          className="round"
-          aria-label="Add sources"
-          onClick={() => go("sources")}
-        >
+    <div className="write pill" id="compose">
+      {uploads.length > 0 && (
+        <div className="attach-chips">
+          {uploads.map((u, i) => (
+            <span key={i} className="attach-chip">
+              <FileText size={14} aria-hidden />
+              <span>{u.name}</span>
+              <button aria-label={"Remove " + u.name} onClick={() => setUploads(uploads.filter((_, x) => x !== i))}><X size={14} aria-hidden /></button>
+            </span>
+          ))}
+          {uploading && <span className="attach-chip">Uploading…</span>}
+        </div>
+      )}
+      <div className="pill-row">
+        <button className="round" aria-label="Attach" aria-expanded={attachOpen} onClick={() => setAttachOpen(!attachOpen)}>
           <Plus />
         </button>
-        <button onClick={() => go("courses")}>{course.code}</button>
+        <textarea
+          rows={1}
+          maxLength={1000}
+          value={question}
+          disabled={busy}
+          aria-label="Ask anything"
+          placeholder="Ask anything"
+          onChange={(e) => setQuestion(e.target.value)}
+          onKeyDown={(e) => {
+            if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) {
+              e.preventDefault();
+              ask();
+            }
+          }}
+        />
         <VoiceInput value={question} onChange={setQuestion} />
         {busy ? (
-          <button
-            className="round"
-            aria-label="Stop"
-            onClick={() => request.current?.abort()}
-          >
-            <Square />
-          </button>
-        ) : (
-          <button
-            className="round send"
-            aria-label="Send"
-            disabled={!question.trim() || uploading || offline}
-            onClick={() => ask()}
-          >
-            <ArrowUp />
-          </button>
-        )}
+          <button className="round" aria-label="Stop" onClick={() => request.current?.abort()}><Square /></button>
+        ) : question.trim() ? (
+          <button className="round send" aria-label="Send" disabled={uploading || offline} onClick={() => ask()}><ArrowUp /></button>
+        ) : null}
       </div>
+      {attachOpen && (
+        <>
+          <button className="pickerScrim" aria-label="Close attach menu" onClick={() => setAttachOpen(false)} />
+          <div className="attach-sheet" role="menu" aria-label="Attach">
+            <button role="menuitem" onClick={() => { setAttachOpen(false); photoRef.current?.click(); }}><span className="file-icon"><FileUp size={18} aria-hidden /></span>Photos</button>
+            <button role="menuitem" onClick={() => { setAttachOpen(false); fileRef.current?.click(); }}><span className="file-icon"><FileText size={18} aria-hidden /></span>Files</button>
+            <button role="menuitem" onClick={() => { setAttachOpen(false); cameraRef.current?.click(); }}><span className="file-icon"><Sparkles size={18} aria-hidden /></span>Camera</button>
+            <button role="menuitem" onClick={() => { setAttachOpen(false); go("sources"); }}><span className="file-icon"><HardDrive size={18} aria-hidden /></span>Drive sources</button>
+          </div>
+        </>
+      )}
+      <input ref={photoRef} type="file" accept="image/*" multiple hidden onChange={(e) => { handleFiles(e.target.files); e.target.value = ""; }} />
+      <input ref={fileRef} type="file" multiple hidden accept=".pdf,.pptx,.ppt,.docx,.doc,.txt,.md,.xlsx,.xls,.csv,.odt,.odp,.ods,.epub,.zip,.jpg,.jpeg,.png,.webp,.gif,.bmp,.heic,.json,.html,.rtf" onChange={(e) => { handleFiles(e.target.files); e.target.value = ""; }} />
+      <input ref={cameraRef} type="file" accept="image/*" capture="environment" hidden onChange={(e) => { handleFiles(e.target.files); e.target.value = ""; }} />
     </div>
   );
   return (
@@ -1278,6 +1290,7 @@ export default function StudyApp() {
                   </button>
                 );
               })}
+              {composer}
             </section>
           )}
 
@@ -1589,6 +1602,7 @@ export default function StudyApp() {
                     </>
                   );
                 })()}
+              {composer}
             </section>
           )}
 
@@ -1619,7 +1633,7 @@ export default function StudyApp() {
                   </button>
                 ))}
               </div>
-              <div className="composer tutor-composer">
+              <div className="write pill tutor-composer"><div className="pill-row">
                 <input
                   type="text"
                   value={tutorQuestion}
@@ -1640,7 +1654,7 @@ export default function StudyApp() {
                 >
                   <Send size={20} aria-hidden />
                 </button>
-              </div>
+              </div></div>
               {tutorBusy && (
                 <div className="msg-assistant typing" aria-label="Thinking">
                   <i />
@@ -1769,6 +1783,7 @@ export default function StudyApp() {
                 {masteryOf(chapter.id)}%
                 {progress[chapter.id] ? ` · ${progress[chapter.id].due}` : ""}
               </p>
+              {composer}
             </section>
           )}
 

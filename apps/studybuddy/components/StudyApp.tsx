@@ -46,6 +46,8 @@ import {
   X,
   Presentation,
   ChevronLeft,
+  ChevronDown,
+  Check,
 } from "lucide-react";
 import { courses, allChapters, type Course, type Chapter } from "@/lib/courses";
 import { FormulaBox, MathText } from "@/components/MathText";
@@ -156,11 +158,12 @@ export default function StudyApp() {
   const [uploading, setUploading] = useState(false);
   const [provider, setProvider] = useState("cerebras");
   const [aiStatus, setAiStatus] = useState("");
-  const [tgToken, setTgToken] = useState("");
+  const [tg, setTg] = useState<{configured:boolean;bot?:string}>({configured:false});
+  const [menu, setMenu] = useState<""|"chapter"|"provider">("");
   const [tgStatus, setTgStatus] = useState("");
   const [ownKey, setOwnKey] = useState("");
-  const [ownBase, setOwnBase] = useState("https://api.openai.com/v1");
-  const [ownModel, setOwnModel] = useState("gpt-4o-mini");
+  const [ownBase, setOwnBase] = useState("https://api.cerebras.ai/v1");
+  const [ownModel, setOwnModel] = useState("llama-3.3-70b");
   const [socraticStep, setSocraticStep] = useState(0);
   const [beta, setBeta] = useState(1.2);
   const [sourceOn, setSourceOn] = useState<Record<string, boolean>>({});
@@ -204,7 +207,7 @@ export default function StudyApp() {
   const [tutorBusy, setTutorBusy] = useState(false);
   const [revision, setRevision] = useState<RevisionItem[]>([]);
 
-  useEffect(() => { try{const saved=JSON.parse(localStorage.getItem("sb-ai")||"null"); if(saved){setProvider(saved.provider||"cerebras");setOwnKey(saved.key||"");setOwnBase(saved.baseUrl||"");setOwnModel(saved.model||""); if(saved.provider) setAiStatus("Saved on this device");}}catch{} },[]);
+  useEffect(() => { try{const saved=JSON.parse(localStorage.getItem("sb-ai")||"null"); if(saved){setProvider(saved.provider||"cerebras");setOwnKey(saved.key||"");setOwnBase(saved.provider==="cerebras"&&(!saved.baseUrl||saved.baseUrl.includes("openai.com"))?"https://api.cerebras.ai/v1":saved.baseUrl||"");setOwnModel(saved.model||""); if(saved.provider) setAiStatus("Saved on this device");}}catch{} },[]);
   useEffect(() => {
     try {
       const saved = localStorage.getItem("study-buddy-progress");
@@ -213,6 +216,7 @@ export default function StudyApp() {
     } catch {
       /* first visit */
     }
+    fetch("/api/telegram").then((r)=>r.json()).then(setTg).catch(()=>{});
     fetch("/api/drive/status")
       .then((r) => r.json())
       .then(setDrive)
@@ -802,7 +806,7 @@ export default function StudyApp() {
     ["drive", "Drive", HardDrive],
     ["sources", "Sources", Database],
     ["notebook", "Notes", NotebookPen],
-    ["settings", profile || "Settings", Settings],
+    ["settings", "Settings", Settings],
   ];
   const theme = (
     <button
@@ -871,7 +875,7 @@ export default function StudyApp() {
         onClick={() => go("settings")}
       >
         <Settings />
-        <span>{profile || "Settings"}</span>
+        <span>Settings</span>
       </button>
     </nav>
   );
@@ -1013,28 +1017,18 @@ export default function StudyApp() {
           {!(
             ["settings", "history", "search", "courses", "drive"] as View[]
           ).includes(view) && (
-            <select
-              aria-label="Course and chapter"
-              className="context"
-              disabled={locked}
-              value={chapter.id}
-              onChange={(e) => {
-                const h = allChapters.find(
-                  (x) => x.chapter.id === e.target.value,
-                );
-                if (h) openChapter(h.course, h.chapter, view);
-              }}
-            >
-              {courses.map((c) => (
-                <optgroup key={c.id} label={c.title}>
-                  {c.chapters.map((ch) => (
-                    <option key={ch.id} value={ch.id}>
-                      {c.code} · {ch.title}
-                    </option>
-                  ))}
-                </optgroup>
-              ))}
-            </select>
+            <div className="pickerWrap">
+              <button type="button" className="context pickerBtn" disabled={locked} aria-haspopup="listbox" aria-expanded={menu==="chapter"} onClick={()=>setMenu(menu==="chapter"?"":"chapter")}>
+                <span>{course.code} · {chapter.title}</span><ChevronDown size={16} aria-hidden />
+              </button>
+              {menu==="chapter"&&(<>
+                <button type="button" className="pickerScrim" aria-label="Close chapter menu" onClick={()=>setMenu("")} />
+                <div className="pickerMenu" role="listbox" aria-label="Course and chapter">
+                  {courses.map((c)=>(<div key={c.id}><p className="pickerGroup">{c.code} · {c.title}</p>
+                    {c.chapters.map((ch)=>(<button type="button" key={ch.id} role="option" aria-selected={ch.id===chapter.id} className="pickerRow" onClick={()=>{openChapter(c,ch,view);setMenu("");}}><span>{ch.title}</span>{ch.id===chapter.id&&<Check size={16} aria-hidden />}</button>))}
+                  </div>))}
+                </div></>)}
+            </div>
           )}
           {view === "home" && (
             <section className={chat.length ? "thread" : "start"}>
@@ -1948,24 +1942,7 @@ export default function StudyApp() {
 
           {view === "settings" && (
             <>
-              <section>
-                <label>
-                  Display name
-                  <input
-                    value={profile}
-                    maxLength={60}
-                    onChange={(e) => setProfile(e.target.value)}
-                  />
-                </label>
-                <button
-                  className="chapter-row"
-                  role="switch"
-                  aria-checked={dark}
-                  onClick={() => setDark(!dark)}
-                >
-                  Dark mode <span>{dark ? "On" : "Off"}</span>
-                </button>
-              </section>{" "}
+              
               <section className="panel" aria-label="AI provider settings">
                 <h3>AI</h3>
                 <div className="chapter-row">
@@ -1986,30 +1963,26 @@ export default function StudyApp() {
                     {drive.database === "connected" ? "Connected" : "Local"}
                   </span>
                 </div>
-                <div className="field"><label htmlFor="provider">AI Provider</label>
-                  <select id="provider" value={provider} onChange={(e)=>{const v=e.target.value;setProvider(v);const presets:Record<string,[string,string]>={cerebras:["https://api.cerebras.ai/v1","llama-3.3-70b"],openai:["https://api.openai.com/v1","gpt-4o-mini"],anthropic:["https://api.anthropic.com/v1","claude-3-5-haiku-latest"],gemini:["https://generativelanguage.googleapis.com/v1beta","gemini-2.0-flash"],groq:["https://api.groq.com/openai/v1","llama-3.3-70b-versatile"],openrouter:["https://openrouter.ai/api/v1","openai/gpt-4o-mini"],together:["https://api.together.xyz/v1","meta-llama/Llama-3.3-70B-Instruct-Turbo"],mistral:["https://api.mistral.ai/v1","mistral-small-latest"],deepseek:["https://api.deepseek.com/v1","deepseek-chat"],xai:["https://api.x.ai/v1","grok-2-latest"],ollama:["http://localhost:11434/v1","llama3.1"],lmstudio:["http://localhost:1234/v1","local-model"],custom:["",""],server:["",""],demo:["",""]};const pr=presets[v];if(pr){setOwnBase(pr[0]);setOwnModel(pr[1]);}setAiStatus("");}}>
-                    <option value="server">Server key (Cerebras)</option>
-                    <option value="cerebras">Cerebras</option><option value="openai">OpenAI</option>
-                    <option value="anthropic">Anthropic Claude (API key only)</option><option value="gemini">Google Gemini</option>
-                    <option value="groq">Groq</option><option value="openrouter">OpenRouter</option><option value="together">Together AI</option>
-                    <option value="mistral">Mistral</option><option value="deepseek">DeepSeek</option><option value="xai">xAI Grok</option>
-                    <option value="ollama">Ollama (local open source)</option><option value="lmstudio">LM Studio (local open source)</option>
-                    <option value="custom">Custom OpenAI-compatible</option><option value="demo">Demo</option>
-                  </select></div>
+                <div className="field"><label id="provider-label">AI Provider</label>
+                  <div className="pickerWrap">
+                  <button type="button" className="pickerBtn fieldBtn" aria-labelledby="provider-label" aria-haspopup="listbox" aria-expanded={menu==="provider"} onClick={()=>setMenu(menu==="provider"?"":"provider")}><span>{{server:"Server key (Cerebras)",cerebras:"Cerebras",openai:"OpenAI",anthropic:"Anthropic Claude (API key only)",gemini:"Google Gemini",groq:"Groq",openrouter:"OpenRouter",together:"Together AI",mistral:"Mistral",deepseek:"DeepSeek",xai:"xAI Grok",nvidia:"NVIDIA NIM",ollama:"Ollama (local open source)",lmstudio:"LM Studio (local open source)",custom:"Custom OpenAI-compatible",demo:"Demo"}[provider]||provider}</span><ChevronDown size={16} aria-hidden /></button>
+                  {menu==="provider"&&(<><button type="button" className="pickerScrim" aria-label="Close provider menu" onClick={()=>setMenu("")} />
+                  <div className="pickerMenu" role="listbox" aria-label="AI Provider">
+                  {[["server","Server key (Cerebras)"],["cerebras","Cerebras"],["openai","OpenAI"],["anthropic","Anthropic Claude (API key only)"],["gemini","Google Gemini"],["groq","Groq"],["openrouter","OpenRouter"],["together","Together AI"],["mistral","Mistral"],["deepseek","DeepSeek"],["xai","xAI Grok"],["nvidia","NVIDIA NIM"],["ollama","Ollama (local open source)"],["lmstudio","LM Studio (local open source)"],["custom","Custom OpenAI-compatible"],["demo","Demo"]].map(([v,label])=>(<button type="button" key={v} role="option" aria-selected={provider===v} className="pickerRow" onClick={()=>{setProvider(v);const presets:Record<string,[string,string]>={cerebras:["https://api.cerebras.ai/v1","llama-3.3-70b"],openai:["https://api.openai.com/v1","gpt-4o-mini"],anthropic:["https://api.anthropic.com/v1","claude-3-5-haiku-latest"],gemini:["https://generativelanguage.googleapis.com/v1beta","gemini-2.0-flash"],groq:["https://api.groq.com/openai/v1","llama-3.3-70b-versatile"],openrouter:["https://openrouter.ai/api/v1","openai/gpt-4o-mini"],together:["https://api.together.xyz/v1","meta-llama/Llama-3.3-70B-Instruct-Turbo"],mistral:["https://api.mistral.ai/v1","mistral-small-latest"],deepseek:["https://api.deepseek.com/v1","deepseek-chat"],xai:["https://api.x.ai/v1","grok-2-latest"],nvidia:["https://integrate.api.nvidia.com/v1","meta/llama-3.3-70b-instruct"],ollama:["http://localhost:11434/v1","llama3.1"],lmstudio:["http://localhost:1234/v1","local-model"],custom:["",""],server:["",""],demo:["",""]};const pr=presets[v];if(pr){setOwnBase(pr[0]);setOwnModel(pr[1]);}setAiStatus("");setMenu("");}}><span>{label}</span>{provider===v&&<Check size={16} aria-hidden />}</button>))}
+                  </div></>)}
+                  </div></div>
                 {provider!=="server"&&provider!=="demo"&&(<>
                   <div className="field"><label htmlFor="ownkey">API Key</label><input id="ownkey" type="password" autoComplete="off" value={ownKey} onChange={(e)=>setOwnKey(e.target.value)} placeholder="Paste API key" /></div>
                   <div className="field"><label htmlFor="ownbase">Base URL</label><input id="ownbase" value={ownBase} onChange={(e)=>setOwnBase(e.target.value)} /></div>
-                  <div className="field"><label htmlFor="ownmodel">Model</label><input id="ownmodel" list="model-list" value={ownModel} onChange={(e)=>setOwnModel(e.target.value)} /><datalist id="model-list"><option value="gemini-2.0-flash"/><option value="gemini-2.0-flash-lite"/><option value="gemini-1.5-flash"/><option value="gemini-1.5-pro"/><option value="llama-3.3-70b"/><option value="gpt-4o-mini"/><option value="claude-3-5-haiku-latest"/></datalist></div>
+                  <div className="field"><label htmlFor="ownmodel">Model</label><input id="ownmodel" list="model-list" value={ownModel} onChange={(e)=>setOwnModel(e.target.value)} /><datalist id="model-list"><option value="gemini-2.0-flash"/><option value="gemini-2.0-flash-lite"/><option value="gemini-1.5-flash"/><option value="gemini-1.5-pro"/><option value="llama-3.3-70b"/><option value="gpt-4o-mini"/><option value="claude-3-5-haiku-latest"/><option value="meta/llama-3.3-70b-instruct"/><option value="nvidia/llama-3.3-nemotron-super-49b-v1"/><option value="nvidia/nemotron-4-340b-instruct"/><option value="deepseek-ai/deepseek-r1"/></datalist></div>
                   <button className="btn" onClick={async()=>{setAiStatus("Checking...");try{const r=await fetch("/api/ai/check",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({provider,key:ownKey,baseUrl:ownBase,model:ownModel})});const d=await r.json();if(d.ok){localStorage.setItem("sb-ai",JSON.stringify({provider,key:ownKey,baseUrl:ownBase,model:ownModel}));setAiStatus("Connected and saved on this device");}else setAiStatus(d.error||"Check failed");}catch{setAiStatus("Check failed. Local providers need your computer running.");}}}>Check, Connect and Save</button>
                 </>)}
                 {aiStatus&&<p className="meta" role="status">{aiStatus}</p>}
                 <p className="meta">Key stays on this device only. It is sent only to check and answer. Never saved in repository.</p>
               </section>
               <section className="panel" aria-label="Telegram settings"><h3>Telegram</h3>
-                <p className="meta">Create bot with @BotFather, paste token, connect automatic. Bot gives notes MD, PDF, Word with /notes.</p>
-                <div className="field"><label htmlFor="tgtoken">Bot Token</label><input id="tgtoken" type="password" autoComplete="off" value={tgToken} onChange={(e)=>setTgToken(e.target.value)} placeholder="BotFather token" /></div>
-                <button className="btn" onClick={async()=>{setTgStatus("Checking...");try{const r=await fetch("/api/telegram/connect",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({token:tgToken})});const d=await r.json();setTgStatus(d.ok?`Connected @${d.bot}. ${d.note}`:(d.error||"Connect failed"));}catch{setTgStatus("Connect failed");}}}>Check, Connect Telegram</button>
-                {tgStatus&&<p className="meta" role="status">{tgStatus}</p>}
+                <div className="chapter-row"><Send size={20} aria-hidden /><span><b>{tg.bot?`@${tg.bot}`:"Study Buddy bot"}</b></span><span className="chip">{tg.configured?"Connected":"Not connected"}</span></div>
+                <p className="meta">Notes MD, PDF, Word with /notes.</p>
               </section>
             </>
           )}

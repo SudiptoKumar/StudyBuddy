@@ -10,6 +10,7 @@ export const AI_PROVIDERS:AiProvider[]=[
 {id:"mistral",label:"Mistral",baseUrl:"https://api.mistral.ai/v1",model:"mistral-small-latest",kind:"openai",keyHint:"Mistral API key"},
 {id:"deepseek",label:"DeepSeek",baseUrl:"https://api.deepseek.com/v1",model:"deepseek-chat",kind:"openai",keyHint:"DeepSeek API key"},
 {id:"xai",label:"xAI Grok",baseUrl:"https://api.x.ai/v1",model:"grok-2-latest",kind:"openai",keyHint:"xAI API key"},
+{id:"nvidia",label:"NVIDIA NIM",baseUrl:"https://integrate.api.nvidia.com/v1",model:"meta/llama-3.3-70b-instruct",kind:"openai",keyHint:"NVIDIA API key"},
 {id:"ollama",label:"Ollama (local, open source)",baseUrl:"http://localhost:11434/v1",model:"llama3.1",kind:"openai",keyHint:"No key needed locally",local:true},
 {id:"lmstudio",label:"LM Studio (local, open source)",baseUrl:"http://localhost:1234/v1",model:"local-model",kind:"openai",keyHint:"No key needed locally",local:true},
 {id:"custom",label:"Custom OpenAI-compatible",baseUrl:"",model:"",kind:"openai",keyHint:"API key if required"},

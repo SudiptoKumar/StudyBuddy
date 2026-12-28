@@ -56,7 +56,7 @@ body:has(dialog[open]) {
 .work dialog {
   margin: 0;
   max-height: none;
-  width: min(72vw, 17.5rem);
+  width: min(62vw, 15rem);
 }
 .work dialog::backdrop {
   background: var(--scrim);
@@ -385,3 +385,16 @@ body:has(dialog[open]) {
 
 .brandMark{display:flex;align-items:center;gap:var(--space-2);font-weight:650;white-space:nowrap}.compact aside .brandMark strong{display:none}
 @media(max-width:1023px){.work dialog nav{padding-inline:var(--space-2)}.work dialog nav button{min-height:2.75rem;padding-block:var(--space-1)}}
+
+/* ChatGPT-style picker menus */
+.pickerWrap{position:relative}
+.pickerBtn{display:flex;align-items:center;justify-content:space-between;gap:var(--space-2);width:100%;text-align:left}
+.pickerBtn span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.fieldBtn{min-height:var(--sb-target);padding:var(--space-3);border:var(--hair) solid var(--control);border-radius:var(--radius-sm);background:var(--surface);color:var(--text)}
+.pickerScrim{position:fixed;inset:0;z-index:40;background:transparent;border:0}
+.pickerMenu{position:absolute;z-index:41;top:calc(100% + 6px);left:0;right:0;max-height:min(60dvh,520px);overflow:auto;background:var(--surface);color:var(--text);border:var(--hair) solid var(--border);border-radius:16px;box-shadow:var(--shadow-write);padding:6px}
+.pickerGroup{margin:10px 10px 4px;font-size:12px;color:var(--muted);text-align:left}
+.pickerRow{display:flex;align-items:center;justify-content:space-between;gap:var(--space-3);width:100%;min-height:40px;padding:8px 10px;border:0;border-radius:10px;background:transparent;color:var(--text);text-align:left;font-size:14px}
+.pickerRow:hover,.pickerRow[aria-selected="true"]{background:var(--surface-2)}
+.pickerRow span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+@media(max-width:639px){.pickerMenu{position:fixed;left:12px;right:12px;top:auto;bottom:max(env(safe-area-inset-bottom),12px);max-height:72dvh;border-radius:20px;padding:8px}.pickerScrim{background:var(--scrim)}.pickerRow{min-height:44px}}

@@ -48,6 +48,10 @@ import {
   ChevronLeft,
   ChevronDown,
   Check,
+  MessageCircle,
+  Lightbulb,
+  SquareCheck,
+  Bell,
 } from "lucide-react";
 import { courses, allChapters, type Course, type Chapter } from "@/lib/courses";
 import { FormulaBox, MathText } from "@/components/MathText";
@@ -2177,8 +2181,8 @@ export default function StudyApp() {
           )}
         </main>
         <nav className="bottom-nav" aria-label="Main">
-          {([["home","Home",Home],["classroom","Classroom",Presentation],["tutor","Tutor",GraduationCap],["practice","Practice",ClipboardList]] as [View,string,typeof Wallet][]).map(([v,name,I])=>(
-            <button key={v} aria-label={name} title={name} aria-current={view===v?"page":undefined} onClick={()=>go(v)}><I size={22} aria-hidden /></button>
+          {([["home","Home",MessageCircle],["courses","Courses",FileText],["classroom","Classroom",Lightbulb],["practice","Practice",SquareCheck],["memory","Memory",Bell]] as [View,string,typeof Wallet][]).map(([v,name,I])=>(
+            <button key={v} aria-label={name} title={name} aria-current={view===v?"page":undefined} onClick={()=>go(v)}><I size={24} strokeWidth={view===v?2.2:1.9} fill={view===v?"currentColor":"none"} aria-hidden /></button>
           ))}
         </nav>
       </div>

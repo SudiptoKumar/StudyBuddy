@@ -1,5 +1,6 @@
 import { callAi } from "@/lib/ai-providers";
 import { NextRequest, NextResponse } from "next/server";
+import { userFromRequest, savedAiForUser } from "@/lib/auth";
 
 export async function POST(req: NextRequest) {
   const body = await req.json().catch(() => ({}));
@@ -17,9 +18,10 @@ export async function POST(req: NextRequest) {
       ? `ChatGPT Codex sign-in is not enabled on this server yet. It runs on a self-hosted Study Buddy with each student signing in with their own ChatGPT plan, DeepTutor Codex OAuth route. Demo answer from chapter: ${context}`
       : `Demo mode answer from your chapter material. ${context}${cite}` });
   }
-  const cfg = provider === "server"
+  let cfg = provider === "server"
     ? { provider: process.env.AI_PROVIDER ?? "cerebras", key: process.env.AI_API_KEY ?? "", baseUrl: process.env.AI_BASE_URL, model: process.env.AI_MODEL }
     : { provider, key: String(body.ownKey ?? ""), baseUrl: String(body.ownBase ?? ""), model: String(body.ownModel ?? "") };
+  if (!cfg.key) { const u = await userFromRequest(req).catch(() => null); if (u) { const saved = await savedAiForUser(u.id).catch(() => null); if (saved?.key) cfg = { provider: saved.provider || cfg.provider, key: saved.key, baseUrl: saved.baseUrl, model: saved.model }; } }
   if (!cfg.key && !["ollama","lmstudio","custom"].includes(cfg.provider)) {
     return NextResponse.json({ mode: "demo", answer: `From your Drive material: ${sources.map((x:any)=>x.text).join(" ").slice(0,900) || context} For your question "${question}", first write the definition, then the formula or list, then one Bangladesh example.${cite}` });
   }

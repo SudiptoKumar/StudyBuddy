@@ -233,6 +233,13 @@ export default function StudyApp() {
   const [tutorReply, setTutorReply] = useState<TutorReply | null>(null);
   const [tutorBusy, setTutorBusy] = useState(false);
   const [revision, setRevision] = useState<RevisionItem[]>([]);
+  const [account, setAccount] = useState<{email:string;name:string}|null>(null);
+  const [authMode, setAuthMode] = useState<"login"|"signup">("login");
+  const [authName, setAuthName] = useState(""); const [authEmail, setAuthEmail] = useState(""); const [authPass, setAuthPass] = useState(""); const [authStatus, setAuthStatus] = useState("");
+  const [accountHasKey, setAccountHasKey] = useState(false);
+  function applyAccount(d:any){ if(d?.user){ setAccount({email:d.user.email,name:d.user.name||""}); if(d.ai){ if(d.ai.provider) setProvider(d.ai.provider); if(d.ai.baseUrl) setOwnBase(d.ai.baseUrl); if(d.ai.model) setOwnModel(d.ai.model); setAccountHasKey(!!d.ai.hasKey); if(d.ai.hasKey) setAiStatus("Saved in your account"); } } }
+  async function authSubmit(){ setAuthStatus("Please wait..."); try{ const r=await fetch("/api/auth",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({action:authMode,name:authName,email:authEmail,password:authPass})}); const d=await r.json(); if(d.ok){ applyAccount(d); setAuthPass(""); setAuthStatus(authMode==="signup"?"Account created":"Welcome back"); } else setAuthStatus(d.error||"Failed"); }catch{ setAuthStatus("Failed. Try again."); } }
+  async function authLogout(){ await fetch("/api/auth",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({action:"logout"})}).catch(()=>{}); setAccount(null); setAccountHasKey(false); setAuthStatus("Logged out"); }
 
   useEffect(() => { try{const saved=JSON.parse(localStorage.getItem("sb-ai")||"null"); if(saved){setProvider(saved.provider||"cerebras");setOwnKey(saved.key||"");setOwnBase(saved.provider==="cerebras"&&(!saved.baseUrl||saved.baseUrl.includes("openai.com"))?"https://api.cerebras.ai/v1":(saved.baseUrl||"").replace("api.together.xyz","api.together.ai").replace("https://api.deepseek.com/v1","https://api.deepseek.com"));const retired:Record<string,string>={"llama-3.3-70b":"qwen-3.8-27b","llama3.1-8b":"qwen-3.8-27b","qwen-3-32b":"qwen-3.8-27b","gpt-4o-mini":"gpt-6-luna","claude-3-5-haiku-latest":"claude-haiku-5-5","gemini-2.5-flash":"gemini-helium","llama-3.3-70b-versatile":"openai/gpt-oss-20b","meta-llama/Llama-3.3-70B-Instruct-Turbo":"Qwen/Qwen3.5-9B","deepseek-chat":"deepseek-flash","deepseek-reasoner":"deepseek-v4-pro","grok-2-latest":"grok-4.7","grok-3":"grok-4.7","grok-3-mini":"grok-4.7"};setOwnModel(retired[saved.model]||saved.model||""); if(saved.provider) setAiStatus("Saved on this device");}}catch{} },[]);
   useEffect(() => {
@@ -243,6 +250,7 @@ export default function StudyApp() {
     } catch {
       /* first visit */
     }
+    fetch("/api/auth").then((r)=>r.json()).then(applyAccount).catch(()=>{});
     fetch("/api/telegram").then((r)=>r.json()).then(setTg).catch(()=>{});
     fetch("/api/drive/status")
       .then((r) => r.json())
@@ -1958,6 +1966,15 @@ export default function StudyApp() {
           {view === "settings" && (
             <>
               
+              <section className="panel account-card" aria-label="Account"><h3>Account</h3>
+                {account?(<><div className="account-row"><span className="account-avatar">{(account.name||account.email).slice(0,1).toUpperCase()}</span><span><b>{account.name||"Study Buddy"}</b><br/><span className="meta">{account.email}</span></span><span className="chip">Logged in</span></div><div className="row"><button className="btn secondary" onClick={authLogout}>Log out</button></div></>):(<>
+                {authMode==="signup"&&<div className="field"><label htmlFor="authname">Name</label><input id="authname" autoComplete="name" value={authName} onChange={(e)=>setAuthName(e.target.value)} placeholder="Your name" /></div>}
+                <div className="field"><label htmlFor="authemail">Email</label><input id="authemail" type="email" autoComplete="email" value={authEmail} onChange={(e)=>setAuthEmail(e.target.value)} placeholder="you@example.com" /></div>
+                <div className="field"><label htmlFor="authpass">Password</label><input id="authpass" type="password" autoComplete={authMode==="signup"?"new-password":"current-password"} value={authPass} onChange={(e)=>setAuthPass(e.target.value)} placeholder="Minimum 8 characters" onKeyDown={(e)=>{if(e.key==="Enter")authSubmit();}} /></div>
+                <div className="row"><button className="btn" onClick={authSubmit}>{authMode==="signup"?"Create account":"Log in"}</button><button className="btn secondary" onClick={()=>{setAuthMode(authMode==="login"?"signup":"login");setAuthStatus("");}}>{authMode==="login"?"Create account":"Log in"}</button></div>
+                <p className="meta">API settings save in account. Clear data, new phone, login restores.</p></>)}
+                {authStatus&&<p className="meta" role="status">{authStatus}</p>}
+              </section>
               <section className="panel" aria-label="AI provider settings">
                 <h3>AI</h3>
                 <div className="chapter-row">
@@ -1987,7 +2004,7 @@ export default function StudyApp() {
                   </div></>)}
                   </div></div>
                 {provider!=="server"&&provider!=="demo"&&(<>
-                  <div className="field"><label htmlFor="ownkey">API Key</label><input id="ownkey" type="password" autoComplete="off" value={ownKey} onChange={(e)=>setOwnKey(e.target.value)} placeholder="Paste API key" /></div>
+                  <div className="field"><label htmlFor="ownkey">API Key</label><input id="ownkey" type="password" autoComplete="off" value={ownKey} onChange={(e)=>setOwnKey(e.target.value)} placeholder={account&&accountHasKey?"Saved in account. Paste to change":"Paste API key"} /></div>
                   <div className="field"><label htmlFor="ownbase">Base URL</label><input id="ownbase" value={ownBase} onChange={(e)=>setOwnBase(e.target.value)} /></div>
                   <div className="field"><label id="model-label">Model</label>
                   <div className="pickerWrap">
@@ -1998,10 +2015,10 @@ export default function StudyApp() {
                   <div className="pickerCustom"><input aria-label="Custom model name" placeholder="Custom model name" value={ownModel} onChange={(e)=>setOwnModel(e.target.value)} /></div>
                   </div></>)}
                   </div></div>
-                  <button className="btn" onClick={async()=>{setAiStatus("Checking...");try{const r=await fetch("/api/ai/check",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({provider,key:ownKey,baseUrl:ownBase,model:ownModel})});const d=await r.json();if(d.ok){localStorage.setItem("sb-ai",JSON.stringify({provider,key:ownKey,baseUrl:ownBase,model:ownModel}));setAiStatus("Connected and saved on this device");}else setAiStatus(d.error||"Check failed");}catch{setAiStatus("Check failed. Local providers need your computer running.");}}}>Check, Connect and Save</button>
+                  <button className="btn" onClick={async()=>{setAiStatus("Checking...");try{ if(account&&!ownKey&&accountHasKey){ const r=await fetch("/api/ai/settings",{method:"PUT",headers:{"Content-Type":"application/json"},body:JSON.stringify({provider,baseUrl:ownBase,model:ownModel})}); const d=await r.json(); setAiStatus(d.ok?"Connected and saved in your account":"Save failed"); return; } const r=await fetch("/api/ai/check",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({provider,key:ownKey,baseUrl:ownBase,model:ownModel})});const d=await r.json();if(d.ok){ if(account){ const sr=await fetch("/api/ai/settings",{method:"PUT",headers:{"Content-Type":"application/json"},body:JSON.stringify({provider,key:ownKey,baseUrl:ownBase,model:ownModel})}); const sd=await sr.json(); if(sd.ok){ setAccountHasKey(true); setAiStatus("Connected and saved in your account"); } else setAiStatus("Connected. Account save failed."); } else { localStorage.setItem("sb-ai",JSON.stringify({provider,key:ownKey,baseUrl:ownBase,model:ownModel})); setAiStatus("Connected and saved on this device. Log in to keep it after clear data."); } }else setAiStatus(d.error||"Check failed");}catch{setAiStatus("Check failed. Local providers need your computer running.");}}}>Check, Connect and Save</button>
                 </>)}
                 {aiStatus&&<p className="meta" role="status">{aiStatus}</p>}
-                <p className="meta">Key stays on this device only. It is sent only to check and answer. Never saved in repository.</p>
+                <p className="meta">{account?"Key encrypted in your account. Clear data safe. Login restores it.":"Log in and key saves encrypted in account. Clear data safe."}</p>
               </section>
               <section className="panel" aria-label="Telegram settings"><h3>Telegram</h3>
                 <div className="chapter-row"><Send size={20} aria-hidden /><span><b>{tg.bot?`@${tg.bot}`:"Study Buddy bot"}</b></span><span className="chip">{tg.configured?"Connected":"Not connected"}</span></div>
@@ -2159,6 +2176,11 @@ export default function StudyApp() {
             </>
           )}
         </main>
+        <nav className="bottom-nav" aria-label="Main">
+          {([["home","Home",Home],["classroom","Classroom",Presentation],["tutor","Tutor",GraduationCap],["practice","Practice",ClipboardList]] as [View,string,typeof Wallet][]).map(([v,name,I])=>(
+            <button key={v} aria-label={name} title={name} aria-current={view===v?"page":undefined} onClick={()=>go(v)}><I size={22} aria-hidden /></button>
+          ))}
+        </nav>
       </div>
     </div>
   );

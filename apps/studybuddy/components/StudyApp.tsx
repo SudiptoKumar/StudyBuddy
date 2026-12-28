@@ -127,6 +127,28 @@ type DriveFile = {
   reason: string;
   chunks?: string[];
 };
+
+function statusText(status: string) {
+  if (status === "ready") return "Ready";
+  if (status === "needs-ocr") return "Needs OCR";
+  if (status === "unsupported") return "Unsupported";
+  return status;
+}
+function FileList({ files, sourceOn, onToggle }: { files: DriveFile[]; sourceOn?: Record<string, boolean>; onToggle?: (id: string, on: boolean) => void }) {
+  const groups = new Map<string, DriveFile[]>();
+  for (const f of files) { const g = f.folder || "7th Semester"; groups.set(g, [...(groups.get(g) || []), f]); }
+  return (<div className="file-list">{[...groups.entries()].map(([group, items]) => (
+    <div key={group} className="file-group">
+      <p className="group-label">{group}<span>{items.length}</span></p>
+      {items.map((f) => { const on = sourceOn?.[f.id] !== false; return (
+        <div key={f.id} id={"drive-" + f.id} className="file-row">
+          <span className="file-icon"><FileText size={18} aria-hidden /></span>
+          <span className="file-main"><b>{f.name}</b><small>{f.size ? Math.max(1, Math.round(f.size / 1024)) + " KB" : "Drive"}</small></span>
+          <span className={"chip status-" + f.status}>{statusText(f.status)}</span>
+          {onToggle && <button className="btn secondary small" aria-pressed={on} onClick={() => onToggle(f.id, !on)}>{on ? "On" : "Off"}</button>}
+        </div>); })}
+    </div>))}</div>);
+}
 type Uploaded = {
   name: string;
   size: number;
@@ -1231,12 +1253,7 @@ export default function StudyApp() {
                     : "Drive not connected"}
                 </p>
               )}
-              {driveFiles.map((f) => (
-                <details id={"drive-" + f.id} key={f.id}>
-                  <summary>{f.name}</summary>
-                  {f.folder} · {f.size} bytes · {f.status}
-                </details>
-              ))}
+              <FileList files={driveFiles} />
             </section>
           )}
           {view === "course" && (
@@ -1865,25 +1882,7 @@ export default function StudyApp() {
                 </button>
               </div>
 
-              {driveFiles.map((f) => {
-                const on = sourceOn[f.id] !== false;
-                return (
-                  <div key={f.id} className="chapter-row">
-                    <span>
-                      <b>{f.name}</b> <span className="chip">{f.status}</span>
-                      <br />
-                      <span className="meta">{f.folder}</span>
-                    </span>
-                    <button
-                      className="btn secondary small"
-                      aria-pressed={on}
-                      onClick={() => setSourceOn({ ...sourceOn, [f.id]: !on })}
-                    >
-                      {on ? "On" : "Off"}
-                    </button>
-                  </div>
-                );
-              })}
+              <FileList files={driveFiles} sourceOn={sourceOn} onToggle={(id,on)=>setSourceOn({...sourceOn,[id]:on})} />
               <h4>
                 <FileUp size={16} aria-hidden /> Add file
               </h4>
@@ -2048,21 +2047,13 @@ export default function StudyApp() {
                 {driveFiles.length > 0 && (
                   <>
                     <h4>Drive</h4>
-                    {driveFiles.slice(0, 20).map((f) => (
-                      <p key={f.id} className="meta">
-                        {f.name} · {f.status}
-                      </p>
-                    ))}
+                    <FileList files={driveFiles} />
                   </>
                 )}
                 {uploads.length > 0 && (
                   <>
                     <h4>Files</h4>
-                    {uploads.map((u, i) => (
-                      <p key={i} className="meta">
-                        {u.name} · {u.status}
-                      </p>
-                    ))}
+                    {uploads.map((u,i)=>(<div key={i} className="file-row"><span className="file-icon"><FileText size={18} aria-hidden /></span><span className="file-main"><b>{u.name}</b><small>{Math.max(1,Math.round(u.size/1024))} KB</small></span><span className={"chip status-"+u.status}>{statusText(u.status)}</span></div>))}
                   </>
                 )}
                 <div className="row">

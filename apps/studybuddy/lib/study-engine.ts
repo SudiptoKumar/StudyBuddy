@@ -124,7 +124,7 @@ export async function maybeAi(system: string, user: string): Promise<string | nu
   const key = process.env.AI_API_KEY;
   if (!key) return null;
   const base = (process.env.AI_BASE_URL ?? "https://api.cerebras.ai/v1").replace(/\/$/, "");
-  const model = process.env.AI_MODEL ?? "llama-3.3-70b";
+  const model = process.env.AI_MODEL ?? "qwen-3.8-27b";
   try {
     const res = await fetch(`${base}/chat/completions`, {
       method: "POST",

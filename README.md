@@ -142,3 +142,5 @@ MIT. See [LICENSE](LICENSE).
 
 ## Drive sync, no console
 Muse has Drive connected. Muse runs `node scripts/sync-drive-to-neon.mjs` to index the 7th Semester folder into Neon. Study Buddy reads the Neon index by default, answers cite file name, no extra upload, no Google Cloud Console, no card. Neon free project `StudyBuddy` in Karn's existing Neon account, Singapore region, `DATABASE_URL` and `SYNC_SECRET` in Vercel only.
+
+Neon project StudyBuddy, Singapore, database studybuddy. DATABASE_URL in Vercel Production.

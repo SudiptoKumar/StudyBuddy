@@ -801,7 +801,6 @@ export default function StudyApp() {
     ["report", "Report", FileText],
     ["drive", "Drive", HardDrive],
     ["sources", "Sources", Database],
-    ["voice", "Voice", Mic],
     ["notebook", "Notes", NotebookPen],
     ["settings", profile || "Settings", Settings],
   ];
@@ -818,7 +817,7 @@ export default function StudyApp() {
   const nav = (mobile: boolean) => (
     <nav aria-label="Study Buddy">
       <div className="railTop">
-        <img src="/logo.svg" width="32" height="32" alt="Study Buddy" />
+        <span className="brandMark"><img src="/logo.svg" width="32" height="32" alt="" /><strong>Study Buddy</strong></span>
         <button
           className="round"
           aria-label={

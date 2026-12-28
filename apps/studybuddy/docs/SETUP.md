@@ -4,7 +4,7 @@
 Add in Vercel Project Settings, Environment Variables:
 - AI_API_KEY (your provider key, paste only in Vercel)
 - AI_BASE_URL (example https://api.cerebras.ai/v1)
-- AI_MODEL (example llama-3.3-70b)
+- AI_MODEL (example qwen-3.8-27b)
 Redeploy. Demo mode label disappears when live AI answers.
 
 ## Database memory

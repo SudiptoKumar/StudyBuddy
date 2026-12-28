@@ -3,12 +3,13 @@ import { useEffect, useMemo, useState } from "react";
 import {
   Wallet, TrendingUp, Sigma, ShieldCheck, Globe2, Landmark, BookOpen, GraduationCap,
   Brain, FileText, Home, Moon, Sun, Download, Send, CheckCircle2, XCircle, RotateCcw,
-  Sparkles, MessageCircleQuestion, ClipboardList, CalendarClock, ChevronRight, FileUp, HardDrive, RefreshCw, Database, Menu, SquarePen, Search, Plus, Mic, Copy, Settings, Play, NotebookPen, X,
+  Sparkles, MessageCircleQuestion, ClipboardList, CalendarClock, ChevronRight, FileUp, HardDrive, RefreshCw, Database, Menu, SquarePen, Search, Plus, Copy, Settings, Play, NotebookPen, X,
 } from "lucide-react";
 import { courses, allChapters, type Course, type Chapter } from "@/lib/courses";
 import { FormulaBox, MathText } from "@/components/MathText";
 import { CashBudgetTable, RiskReturnChart, MermaidDiagram } from "@/components/StudyExtras";
 import { latexFormulas } from "@/lib/formulas";
+import VoiceInput from "@/components/VoiceInput";
 import { nextReviewDate } from "@/lib/deeptutor/scheduler";
 
 const icons: Record<string, typeof Wallet> = { Wallet, TrendingUp, Sigma, ShieldCheck, Globe2, Landmark };
@@ -355,7 +356,7 @@ export default function StudyApp() {
               <input id="ask" type="text" value={question} placeholder="Ask anything" aria-label="Ask"
                 onChange={(e) => setQuestion(e.target.value)}
                 onKeyDown={(e) => { if (e.key === "Enter") ask(); }} />
-              <button className="composer-icon" aria-label="Voice" onClick={() => setNotice("Mic unavailable")}><Mic size={20} aria-hidden /></button>
+              <VoiceInput value={question} onChange={setQuestion} />
               <button className="send-btn" aria-label="Send" onClick={ask} disabled={busy || !question.trim()}><Send size={20} aria-hidden /></button>
             </div>
             <div className="row">

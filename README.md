@@ -31,6 +31,10 @@ AI classroom, personal tutor and memory revision for BBA and MBA students, built
 
 <img src="public/screenshots/desktop-formula.png" alt="Study Buddy CAPM LaTeX formula screen" />
 
+<img src="public/screenshots/phone-voice.png" width="220" alt="Study Buddy TinyASR voice download panel on phone" />
+
+<img src="public/screenshots/desktop-voice.png" alt="Study Buddy TinyASR voice panel on desktop" />
+
 ## Introduction
 
 Study Buddy teaches your real chapters like a classroom, checks your practice like a tutor, and brings weak topics back before you forget. It starts with 6 real 7th semester courses: Working Capital Management, Investment Analysis and Portfolio Management, Econometrics, Credit and Risk Management in Banking, International Trade and Finance, and Management of Banking and Non-Banking Financial Institution.
@@ -54,6 +58,7 @@ Study Buddy teaches your real chapters like a classroom, checks your practice li
 - Notebook per course: sources panel with source on/off context control, citations, transformations for summary, exam questions, formula sheet, simple explain and audio lesson script export, idea credit open-notebook by lfnovo (MIT), implemented in Study Buddy stack with no Docker or SurrealDB dependency
 - Socratic teach mode, slide lesson card, concept card and interactive CAPM beta widget, idea credit dsh-openmaic (THU-MAIC, MIT), implemented in Study Buddy stack with no DeepSeek Harness or external service dependency
 - Demo mode works without any key. Live AI turns on with one server secret
+- Voice input: optional TinyASR on-device speech to text, English and Bangla. Nothing downloads on first open; mic tap shows size first (about 37 MB English, 39 MB Bangla including engine), then download is SHA-256 checked and cached in browser. Audio stays on device. Browser voice fallback if TinyASR fails
 
 ## How It Works
 
@@ -68,6 +73,7 @@ Study Buddy teaches your real chapters like a classroom, checks your practice li
 
 - AI keys and bot token stay on the server, never in browser code or repository
 - Student progress is saved in the browser by default
+- Voice audio is processed on device by TinyASR and is not uploaded. Browser voice fallback follows the browser provider rules
 - Database schema is ready for account memory across devices
 - Report Help gives structure and questions, not copy-paste reports
 - Every chapter shows its source material label
@@ -139,6 +145,7 @@ MIT. See [LICENSE](LICENSE).
 - DeepTutor by HKUDS, University of Hong Kong, Apache License 2.0. Adapted file: `lib/deeptutor/scheduler.ts`, TypeScript port of DeepTutor `deeptutor/learning/scheduler.py` interval sequences. License: `licenses/DeepTutor-LICENSE.txt`, notices in `NOTICE`
 - ChatGPT sign-in route follows DeepTutor experimental Codex OAuth design. Each user signs in with their own ChatGPT plan. Claude.ai login in third-party apps is not permitted by Anthropic, so Claude uses API key only
 - Full proof list: `docs/BASE_CODE.md`
+- tinyasr by dkaraush, GNU GPL v3.0 or later. Optional voice engine and English/Bengali models load in browser from pinned upstream commit `39021c5372df3d311c9968583c60331e03ab097b` after student tap, SHA-256 checked, no model committed here. Worker glue adapted from upstream `web/index.html`. License: `licenses/TinyASR-GPL-3.0.txt`, source: https://github.com/dkaraush/tinyasr
 
 ## Drive sync, no console
 Muse has Drive connected. Muse runs `node scripts/sync-drive-to-neon.mjs` to index the 7th Semester folder into Neon. Study Buddy reads the Neon index by default, answers cite file name, no extra upload, no Google Cloud Console, no card. Neon free project `StudyBuddy` in Karn's existing Neon account, Singapore region, `DATABASE_URL` and `SYNC_SECRET` in Vercel only.

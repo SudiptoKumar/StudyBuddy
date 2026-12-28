@@ -13,7 +13,9 @@ AI classroom, personal tutor and memory revision for BBA and MBA students, built
 [![Vercel](https://img.shields.io/badge/Deploy-Vercel-black)](https://vercel.com)
 [![License](https://img.shields.io/badge/License-MIT-green)](LICENSE)
 
-[Live Website](https://study-buddy.vercel.app) · [Report Issue](https://github.com/SudiptoKumar/StudyBuddy/issues)
+[![Deploy with Vercel](https://vercel.com/button)](https://vercel.com/new/clone?repository-url=https%3A%2F%2Fgithub.com%2FSudiptoKumar%2FStudyBuddy&project-name=study-buddy-bba&repository-name=StudyBuddy)
+
+[Report Issue](https://github.com/SudiptoKumar/StudyBuddy/issues)
 
 </div>
 

@@ -1,2 +1,122 @@
-# StudyBuddy
-Study Buddy: AI classroom, personal tutor and memory revision for BBA and MBA students
+<div align="center">
+
+<img src="public/logo.svg" width="120" alt="Study Buddy logo" />
+
+# Study Buddy
+
+**Your course. Your class. Your memory.**
+
+AI classroom, personal tutor and memory revision for BBA and MBA students, built from real 7th semester Finance and Banking course material.
+
+[![Next.js](https://img.shields.io/badge/Next.js-15-black)](https://nextjs.org)
+[![TypeScript](https://img.shields.io/badge/TypeScript-5-blue)](https://www.typescriptlang.org)
+[![Vercel](https://img.shields.io/badge/Deploy-Vercel-black)](https://vercel.com)
+[![License](https://img.shields.io/badge/License-MIT-green)](LICENSE)
+
+[Live Website](https://study-buddy.vercel.app) · [Report Issue](https://github.com/SudiptoKumar/StudyBuddy/issues)
+
+</div>
+
+## Screenshots
+
+| Phone Home | Phone Class | Phone Practice |
+|---|---|---|
+| <img src="public/screenshots/phone-home.png" width="220" alt="Study Buddy phone home" /> | <img src="public/screenshots/phone-class.png" width="220" alt="Study Buddy phone class" /> | <img src="public/screenshots/phone-practice.png" width="220" alt="Study Buddy phone practice" /> |
+
+<img src="public/screenshots/desktop-home.png" alt="Study Buddy desktop home" />
+
+<img src="public/screenshots/desktop-upload.png" alt="Study Buddy upload screen" />
+
+## Introduction
+
+Study Buddy teaches your real chapters like a classroom, checks your practice like a tutor, and brings weak topics back before you forget. It starts with 6 real 7th semester courses: Working Capital Management, Investment Analysis and Portfolio Management, Econometrics, Credit and Risk Management in Banking, International Trade and Finance, and Management of Banking and Non-Banking Financial Institution.
+
+## Features
+
+- 6 real courses, 25 chapters, source labelled from course outlines, slides and books
+- Class mode: Teacher agent explains, Classmate agent asks discussion questions
+- Practice mode: quiz from your chapter, Tutor agent explains the mistake step
+- Memory mode: weak topics return after 1, 3, 7, 14 and 30 days
+- Report Help: report outline, data plan, presentation structure, viva preparation
+- Upload any study file: PDF, PPTX, PPT, DOCX, DOC, TXT, MD, XLSX, XLS, CSV, ODT, ODP, ODS, EPUB, JPG, PNG, WebP
+- Honest upload status per file: ready, needs OCR, needs convert, unsupported with reason
+- Notes export: Markdown, PDF and Word DOCX download
+- Telegram bot: courses, notes file, quiz, revision and report commands, document upload accepted
+- Dark mode, phone friendly, Lucide icons, no emojis in UI
+- Demo mode works without any key. Live AI turns on with one server secret
+
+## How It Works
+
+- Student opens a course and chapter
+- Teacher explains summary, formula, key points and Bangladesh example
+- Student practices quiz questions from that chapter only
+- Wrong answer saves the topic as weak with a revision date
+- Memory screen brings weak topics back before forgetting
+- Uploaded files are parsed server-side and text becomes ready for class, quiz and notes
+
+## Privacy and Safety
+
+- AI keys and bot token stay on the server, never in browser code or repository
+- Student progress is saved in the browser by default
+- Database schema is ready for account memory across devices
+- Report Help gives structure and questions, not copy-paste reports
+- Every chapter shows its source material label
+
+## Tech Stack
+
+- Next.js 15 and React 19
+- TypeScript strict
+- Lucide icons
+- PostgreSQL Neon ready, Prisma schema included
+- OpenAI-compatible AI API, server-side only
+- Telegram Bot API webhook
+- Vercel hosting
+
+## Setup
+
+- Clone the repository
+- Run `npm install`
+- Copy `.env.example` names into Vercel Environment Variables or `.env.local`
+- Run `npm run dev` for local development
+- Run `npm run build` before deploy
+
+Environment variables, names only:
+
+- `AI_API_KEY` turns live AI teacher on
+- `AI_BASE_URL` OpenAI-compatible provider base URL
+- `AI_MODEL` model name
+- `DATABASE_URL` Neon PostgreSQL connection for account memory
+- `TELEGRAM_BOT_TOKEN` from BotFather
+- `TELEGRAM_WEBHOOK_SECRET` random secret for webhook check
+- `NEXT_PUBLIC_SITE_URL` live website URL
+
+Telegram bot connection:
+
+- Open Telegram, message BotFather, create a bot named Study Buddy
+- Add the token as `TELEGRAM_BOT_TOKEN` in Vercel, never in chat or code
+- Set webhook to `https://YOUR-DOMAIN/api/telegram` with the secret token header
+
+## Project Structure
+
+- `app/` pages and API routes: chat, export, upload, telegram
+- `components/StudyApp.tsx` main study interface
+- `lib/courses.ts` real course and chapter brain
+- `lib/notes.ts` notes generation
+- `lib/telegram.ts` Telegram bot logic
+- `prisma/schema.prisma` student memory database schema
+- `public/` logo variants and screenshots
+
+## Credits
+
+- Classroom agent idea inspired by OpenMAIC by THU-MAIC, MIT License
+- Personal tutor and memory idea inspired by DeepTutor by HKUDS, Apache-2.0 License
+- Study Buddy code, name, logo and course content structure are original
+- Course topics from the author 7th semester Finance and Banking material
+
+## Author
+
+Built by [Sudipto Kumar](https://github.com/SudiptoKumar), BBA Finance and Banking student at PSTU.
+
+## License
+
+MIT. See [LICENSE](LICENSE).

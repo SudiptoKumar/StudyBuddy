@@ -1,0 +1,39 @@
+generator client { provider = "prisma-client-js" }
+datasource db { provider = "postgresql"; url = env("DATABASE_URL") }
+
+model Student {
+  id        String   @id @default(cuid())
+  email     String   @unique
+  name      String?
+  createdAt DateTime @default(now())
+  progress  Progress[]
+  answers   Answer[]
+}
+model Progress {
+  id        String   @id @default(cuid())
+  studentId String
+  courseId  String
+  chapterId String
+  mastery   Int      @default(0)
+  weak      Boolean  @default(false)
+  dueAt     DateTime
+  student   Student  @relation(fields: [studentId], references: [id])
+  @@unique([studentId, chapterId])
+}
+model Answer {
+  id        String   @id @default(cuid())
+  studentId String
+  chapterId String
+  question  String
+  correct   Boolean
+  createdAt DateTime @default(now())
+  student   Student  @relation(fields: [studentId], references: [id])
+}
+model CourseChunk {
+  id        String @id @default(cuid())
+  courseId  String
+  chapterId String
+  content   String
+  source    String
+  // pgvector embedding column is added by SQL migration: ALTER TABLE "CourseChunk" ADD COLUMN embedding vector(1536);
+}

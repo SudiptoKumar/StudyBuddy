@@ -9,4 +9,4 @@ export async function ensureSchema(){
  await sql`CREATE TABLE IF NOT EXISTS sb_tokens(id TEXT PRIMARY KEY, encrypted TEXT, updated_at TIMESTAMPTZ DEFAULT now())`;
  return true;
 }
-export async function dbStatus(){if(!process.env.DATABASE_URL)return"not_connected";try{await ensureSchema();return"connected"}catch{return"error"}}
+export async function dbStatus(){if(!process.env.DATABASE_URL)return"not_connected";try{await ensureSchema();return"connected"}catch(e:any){return"error:"+String(e?.message||e).replace(/postgres[^ ]*/g,"[url]").slice(0,160)}}

@@ -3,7 +3,7 @@ import { useEffect, useMemo, useState } from "react";
 import {
   Wallet, TrendingUp, Sigma, ShieldCheck, Globe2, Landmark, BookOpen, GraduationCap,
   Brain, FileText, Home, Moon, Sun, Download, Send, CheckCircle2, XCircle, RotateCcw,
-  Sparkles, MessageCircleQuestion, ClipboardList, CalendarClock, ChevronRight, Upload, FileUp,
+  Sparkles, MessageCircleQuestion, ClipboardList, CalendarClock, ChevronRight, Upload, FileUp, Menu, SquarePen, Search, Plus, Mic, Copy, Settings, Play, NotebookPen, X,
 } from "lucide-react";
 import { courses, allChapters, type Course, type Chapter } from "@/lib/courses";
 import { FormulaBox, MathText } from "@/components/MathText";
@@ -41,6 +41,9 @@ export default function StudyApp() {
   const [beta, setBeta] = useState(1.2);
   const [sourceOn, setSourceOn] = useState<Record<string, boolean>>({});
   const [transform, setTransform] = useState("");
+  const [drawer, setDrawer] = useState(false);
+  const [search, setSearch] = useState("");
+  const [mode, setMode] = useState<"class" | "socratic">("class");
 
   useEffect(() => {
     try {
@@ -93,24 +96,24 @@ export default function StudyApp() {
         body: JSON.stringify({ question: q, course: course.title, chapter: chapter.title, context: chapter.summary, provider, ownKey: provider === "own" ? ownKey : undefined, ownBase, ownModel }),
       });
       const data = await res.json();
-      setChat((c) => [...c, { role: data.mode === "ai" ? "Teacher AI" : "Teacher (demo mode)", text: data.answer }]);
+      setChat((c) => [...c, { role: data.mode === "ai" ? "Teacher" : "Demo", text: data.answer }]);
     } catch {
-      setChat((c) => [...c, { role: "Teacher", text: "Connection problem. Please try again. Your chapter summary above still works offline in this page." }]);
+      setChat((c) => [...c, { role: "Teacher", text: "Failed. Try again." }]);
     } finally { setBusy(false); }
   }
   async function exportNotes(format: "md" | "pdf" | "docx") {
-    setNotice("Preparing your file...");
+    setNotice("...");
     const res = await fetch("/api/export", {
       method: "POST", headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ format, courseId: course.id, chapterId: chapter.id }),
     });
-    if (!res.ok) { setNotice("Export failed. Please try again."); return; }
+    if (!res.ok) { setNotice("Failed. Try again."); return; }
     const blob = await res.blob();
     const url = URL.createObjectURL(blob);
     const a = document.createElement("a");
     a.href = url; a.download = `${chapter.id}-notes.${format}`; a.click();
     URL.revokeObjectURL(url);
-    setNotice(`Downloaded ${chapter.title} notes as ${format.toUpperCase()}.`);
+    setNotice(`${format.toUpperCase()} downloaded.`);
   }
   async function handleFiles(files: FileList | null) {
     if (!files) return;
@@ -120,9 +123,9 @@ export default function StudyApp() {
       try {
         const res = await fetch("/api/upload", { method: "POST", body: form });
         const data = await res.json();
-        setUploads((u) => [{ name: data.name ?? file.name, size: data.size ?? file.size, status: data.status ?? "unsupported", reason: data.reason ?? "Unknown result", preview: data.preview }, ...u]);
+        setUploads((u) => [{ name: data.name ?? file.name, size: data.size ?? file.size, status: data.status ?? "unsupported", reason: data.reason ?? "", preview: data.preview }, ...u]);
       } catch {
-        setUploads((u) => [{ name: file.name, size: file.size, status: "unsupported", reason: "Upload failed. Check internet and try again." }, ...u]);
+        setUploads((u) => [{ name: file.name, size: file.size, status: "unsupported", reason: "Failed. Try again." }, ...u]);
       }
     }
     setUploading(false);
@@ -145,18 +148,53 @@ export default function StudyApp() {
 
   const quiz = chapter.quiz[quizIndex];
 
+  const history = allChapters.filter(({ chapter: chp, course: c }) =>
+    (chp.title + c.title).toLowerCase().includes(search.toLowerCase()));
+  function go(v: View) { setView(v); setDrawer(false); }
+  function newChat() { setChat([]); setSocraticStep(0); setMode("class"); go("class"); }
+
   return (
-    <>
+    <div className="shell">
       <a className="skip" href="#main">Skip to content</a>
+      {drawer && <button className="scrim" aria-label="Close menu" onClick={() => setDrawer(false)} />}
+      <aside className={`sidebar ${drawer ? "open" : ""}`} aria-label="Sidebar">
+        <div className="side-head">
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img className="logo" src="/logo.svg" alt="" width={32} height={32} />
+          <span className="brand-name">Study Buddy</span>
+          <div className="spacer" />
+          <button className="icon-btn side-close" aria-label="Close menu" onClick={() => setDrawer(false)}><X size={20} aria-hidden /></button>
+        </div>
+        <button className="side-new" onClick={newChat}><SquarePen size={20} aria-hidden /> New chat</button>
+        <div className="side-search">
+          <Search size={16} aria-hidden />
+          <input type="text" value={search} placeholder="Search" aria-label="Search chapters" onChange={(e) => setSearch(e.target.value)} />
+        </div>
+        <nav className="side-nav" aria-label="App">
+          {([["home", Home, "Home"], ["practice", ClipboardList, "Practice"], ["memory", Brain, "Memory"], ["report", FileText, "Report"], ["upload", Upload, "Upload"], ["notebook", NotebookPen, "Notebook"]] as const).map(([v, Icon, label]) => (
+            <button key={v} aria-current={view === v ? "page" : undefined} onClick={() => go(v)}><Icon size={20} aria-hidden />{label}</button>
+          ))}
+        </nav>
+        <div className="side-list">
+          {history.map(({ course: c, chapter: chp }) => (
+            <button key={chp.id} className={chp.id === chapter.id && view === "class" ? "active" : ""} onClick={() => { openChapter(c, chp, "class"); setDrawer(false); }}>
+              {chp.title}
+            </button>
+          ))}
+        </div>
+        <button className="side-foot" onClick={() => go("settings")}><Settings size={20} aria-hidden /> AI</button>
+      </aside>
+      <div className="main-col">
       <header className="top">
         <div className="top-inner">
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img className="logo" src="/logo.svg" alt="Study Buddy logo" width={40} height={40} />
-          <div>
-            <div className="brand-name">Study Buddy</div>
-            <div className="brand-tag">BBA and MBA classmate, tutor and memory</div>
+          <button className="icon-btn menu-btn" aria-label="Open menu" onClick={() => setDrawer(true)}><Menu size={20} aria-hidden /></button>
+          <div className="segmented" role="tablist" aria-label="Mode">
+            <button role="tab" aria-selected={view === "class" && mode === "class"} onClick={() => { setMode("class"); setView("class"); }}>Class</button>
+            <button role="tab" aria-selected={view === "practice"} onClick={() => setView("practice")}>Practice</button>
+            <button role="tab" aria-selected={view === "class" && mode === "socratic"} onClick={() => { setMode("socratic"); setView("class"); }}>Socratic</button>
           </div>
           <div className="spacer" />
+          <button className="icon-btn" aria-label="New chat" onClick={newChat}><SquarePen size={20} aria-hidden /></button>
           <button className="icon-btn" aria-label={dark ? "Use light mode" : "Use dark mode"} onClick={() => setDark(!dark)}>
             {dark ? <Sun size={20} aria-hidden /> : <Moon size={20} aria-hidden />}
           </button>
@@ -166,49 +204,51 @@ export default function StudyApp() {
       <main id="main">
         {view === "home" && (
           <>
-            <section className="hero">
-              <h1>Your course. Your class. Your memory.</h1>
-              <p>Study Buddy teaches your real BBA and MBA chapters like a classroom, checks your practice like a tutor, and brings weak topics back before you forget.</p>
+            <section aria-label="Home">
+              <h1 className="sr-only">Study Buddy</h1>
+              <button className="continue" onClick={() => openChapter(course, chapter, "class")}>
+                <span className="course-icon" style={{ background: course.color }}><Play size={24} aria-hidden /></span>
+                <span className="continue-text"><b>{chapter.title}</b><span>{course.short} · {masteryOf(chapter.id)}%</span></span>
+                <ChevronRight size={20} aria-hidden />
+              </button>
+              <div className="quick">
+                {([["class", GraduationCap, "Class"], ["practice", ClipboardList, "Practice"], ["upload", Upload, "Upload"], ["notebook", NotebookPen, "Notes"]] as const).map(([v, Icon, label]) => (
+                  <button key={v} onClick={() => setView(v)}><Icon size={24} aria-hidden />{label}</button>
+                ))}
+              </div>
               <div className="stats">
                 <div className="stat"><b>{courses.length}</b><span>Courses</span></div>
                 <div className="stat"><b>{allChapters.length}</b><span>Chapters</span></div>
-                <div className="stat"><b>{dueToday.length}</b><span>Revision due</span></div>
-                <div className="stat"><b>{weakList.length}</b><span>Weak topics</span></div>
+                <div className="stat"><b>{dueToday.length}</b><span>Due</span></div>
+                <div className="stat"><b>{weakList.length}</b><span>Weak</span></div>
+              </div>
+              <h2 className="section">Courses</h2>
+              <div className="list">
+                {courses.map((c) => {
+                  const Icon = icons[c.icon];
+                  return (
+                    <button key={c.id} className="list-row" onClick={() => openCourse(c)}>
+                      <span className="course-icon" style={{ background: c.color }}><Icon size={24} aria-hidden /></span>
+                      <span className="list-text"><b>{c.title}</b><span>{c.code} · {c.chapters.length} chapters</span></span>
+                      <span className="pct">{courseMastery(c)}%</span>
+                      <ChevronRight size={20} aria-hidden />
+                    </button>
+                  );
+                })}
               </div>
             </section>
-            <h2 className="section">Your 7th semester courses</h2>
-            <div className="grid">
-              {courses.map((c) => {
-                const Icon = icons[c.icon];
-                return (
-                  <button key={c.id} className="card" onClick={() => openCourse(c)}>
-                    <span className="course-icon" style={{ background: c.color }}><Icon size={24} aria-hidden /></span>
-                    <h3>{c.title}</h3>
-                    <span className="meta"><span className="chip">{c.code}</span><span className="chip">{c.kind}</span><span className="chip">{c.chapters.length} chapters</span></span>
-                    <span className="progress" aria-hidden><i style={{ width: `${courseMastery(c)}%` }} /></span>
-                    <span className="meta">Mastery {courseMastery(c)} percent <ChevronRight size={16} aria-hidden /></span>
-                  </button>
-                );
-              })}
-            </div>
-            <h2 className="section">How it works</h2>
-            <div className="grid">
-              <div className="card"><span className="course-icon" style={{ background: "#0f766e" }}><GraduationCap size={24} aria-hidden /></span><h3>1. Class</h3><p>Teacher agent explains the chapter. Classmate agent asks smart questions.</p></div>
-              <div className="card"><span className="course-icon" style={{ background: "#1d4ed8" }}><ClipboardList size={24} aria-hidden /></span><h3>2. Practice</h3><p>Quiz agent asks from your chapter. Tutor agent explains your mistake step.</p></div>
-              <div className="card"><span className="course-icon" style={{ background: "#b45309" }}><Brain size={24} aria-hidden /></span><h3>3. Memory</h3><p>Weak topics return after 1, 3, 7, 14 and 30 days, before forgetting.</p></div>
-            </div>
           </>
         )}
 
-        {view !== "home" && (
+        {view !== "home" && view !== "class" && (
           <>
             <div className="row">
-              <button className="btn secondary" onClick={() => setView("home")}><Home size={16} aria-hidden /> All courses</button>
-              <span className="chip">{course.code}</span><span className="chip">{course.kind}</span>
+              <button className="btn secondary" onClick={() => setView("home")}><Home size={16} aria-hidden /> Courses</button>
+              <span className="chip">{course.code}</span>
             </div>
             <h2 className="section">{course.title}</h2>
             <div className="tabs" role="tablist" aria-label="Study modes">
-              {([["course", BookOpen, "Chapters"], ["class", GraduationCap, "Class"], ["practice", ClipboardList, "Practice"], ["memory", Brain, "Memory"], ["report", FileText, "Report Help"], ["upload", Upload, "Upload"], ["settings", Sparkles, "AI Settings"], ["notebook", BookOpen, "Notebook"]] as const).map(([v, Icon, label]) => (
+              {([["course", BookOpen, "Chapters"], ["class", GraduationCap, "Class"], ["practice", ClipboardList, "Practice"], ["memory", Brain, "Memory"], ["report", FileText, "Report"], ["upload", Upload, "Upload"], ["settings", Sparkles, "AI"], ["notebook", BookOpen, "Notebook"]] as const).map(([v, Icon, label]) => (
                 <button key={v} role="tab" aria-selected={view === v} className="tab" onClick={() => setView(v)}>
                   <Icon size={16} aria-hidden /> {label}
                 </button>
@@ -224,7 +264,7 @@ export default function StudyApp() {
               return (
                 <button key={chp.id} className="chapter-row" onClick={() => openChapter(course, chp, "class")}>
                   <span className="dot" style={{ background: m >= 75 ? "#15803d" : m >= 40 ? "#b45309" : m > 0 ? "#b91c1c" : "#94a3b8" }} aria-hidden />
-                  <span style={{ flex: 1 }}><b>{chp.title}</b><br /><span className="meta">Mastery {m} percent{progress[chp.id] ? `, next revision ${progress[chp.id].due}` : ", not started"}</span></span>
+                  <span style={{ flex: 1 }}><b>{chp.title}</b><br /><span className="meta">{m}%{progress[chp.id] ? ` · ${progress[chp.id].due}` : ""}</span></span>
                   <ChevronRight size={20} aria-hidden />
                 </button>
               );
@@ -233,11 +273,9 @@ export default function StudyApp() {
         )}
 
         {view === "class" && (
-          <section className="panel" aria-label="Classroom">
-            <h3>{chapter.title}</h3>
-            <div className="msg">
-              <span className="avatar"><GraduationCap size={20} aria-hidden /></span>
-              <div className="bubble"><b className="name">Teacher</b>{chapter.summary}
+          <section className="chat" aria-label="Classroom">
+            {mode === "class" && (<>
+            <div className="msg-assistant">{chapter.summary}
                 {chapter.formula && <div className="formula">{chapter.formula}</div>}
                 <ul className="clean">{chapter.points.map((p) => <li key={p}>{p}</li>)}</ul>
                 <div className="source">Source: {chapter.source}</div>
@@ -250,26 +288,29 @@ export default function StudyApp() {
                 {chapter.id === "wc-cash" && <CashBudgetTable />}
                 {(chapter.id === "inv-capm" || chapter.id === "inv-portfolio") && <RiskReturnChart />}
                 {chapter.id === "cr-7cs" && <MermaidDiagram title="Loan approval flow" code={"flowchart TD\n A[Loan application] --> B{7Cs check}\n B -->|Pass| C[Credit committee]\n B -->|Fail| D[Reject with reason]\n C --> E[Sanction and documentation]\n E --> F[Disburse and supervise]"} />}
-              </div>
             </div>
-            <div className="msg">
-              <span className="avatar classmate"><MessageCircleQuestion size={20} aria-hidden /></span>
-              <div className="bubble"><b className="name">Classmate</b>{chapter.example}<br />Can you explain this example in your own words before practice?</div>
+            <div className="msg-actions">
+              <button aria-label="Copy" onClick={() => navigator.clipboard?.writeText(chapter.summary)}><Copy size={16} aria-hidden /></button>
+              <button aria-label="Regenerate" onClick={() => setChat([])}><RotateCcw size={16} aria-hidden /></button>
             </div>
-            {chat.map((m, i) => (
-              <div className="msg" key={i}>
-                <span className="avatar tutor"><Sparkles size={20} aria-hidden /></span>
-                <div className="bubble"><b className="name">{m.role}</b>{m.text}</div>
+            <div className="msg-assistant">{chapter.example}</div>
+            </>)}
+            {chat.map((m, i) => m.role === "You" ? (
+              <div className="msg-user" key={i}>{m.text}</div>
+            ) : (
+              <div key={i}>
+                <div className="msg-assistant">{m.text}</div>
+                <div className="msg-actions">
+                  <button aria-label="Copy" onClick={() => navigator.clipboard?.writeText(m.text)}><Copy size={16} aria-hidden /></button>
+                  <button aria-label="Regenerate" onClick={ask}><RotateCcw size={16} aria-hidden /></button>
+                </div>
               </div>
             ))}
+            {busy && <div className="msg-assistant typing" aria-label="Typing"><i /><i /><i /></div>}
 
-            <div className="study-block slide-card">
-              <h4>Slide lesson: {chapter.title}</h4>
-              <ul className="clean">{chapter.points.slice(0, 3).map((pt) => <li key={pt}>{pt}</li>)}</ul>
-              <p className="meta">Concept card: {chapter.example}</p>
-            </div>
+            {mode === "socratic" && (
             <div className="study-block">
-              <h4>Socratic teach mode</h4>
+              <h4>Socratic</h4>
               <p>{[
                 `First, in your own words: what problem does ${chapter.title} solve?`,
                 `Good. Now which formula or list from this chapter would you use first, and why?`,
@@ -279,33 +320,33 @@ export default function StudyApp() {
               <div className="row">
                 <button className="btn secondary small" disabled={socraticStep === 0} onClick={() => setSocraticStep(socraticStep - 1)}>Back</button>
                 {socraticStep < 3
-                  ? <button className="btn small" onClick={() => setSocraticStep(socraticStep + 1)}>I answered, next question</button>
-                  : <button className="btn small" onClick={() => openChapter(course, chapter, "practice")}>Finish, start practice</button>}
-                <span className="chip">Step {socraticStep + 1} of 4</span>
+                  ? <button className="btn small" onClick={() => setSocraticStep(socraticStep + 1)}>Next</button>
+                  : <button className="btn small" onClick={() => openChapter(course, chapter, "practice")}>Practice</button>}
+                <span className="chip">{socraticStep + 1}/4</span>
               </div>
             </div>
+            )}
             {chapter.id === "inv-capm" && (
               <div className="study-block">
-                <h4>Interactive widget: CAPM beta simulator</h4>
+                <h4>CAPM beta</h4>
                 <label htmlFor="beta">Beta: {beta.toFixed(1)}</label>
                 <input id="beta" type="range" min="0" max="2" step="0.1" value={beta} onChange={(e) => setBeta(Number(e.target.value))} style={{ width: "100%" }} />
-                <p>Risk-free 8 percent, market 14 percent. Required return = 8 + {beta.toFixed(1)} x 6 = <b>{(8 + beta * 6).toFixed(1)} percent</b>. {beta > 1 ? "More volatile than market." : beta < 1 ? "Calmer than market." : "Same risk as market."}</p>
+                <p><b>{(8 + beta * 6).toFixed(1)}%</b></p>
               </div>
             )}
-            <div className="field">
-              <label htmlFor="ask">Ask teacher anything from this chapter</label>
-              <div className="row">
-                <input id="ask" type="text" value={question} placeholder="Example: explain factoring cost step by step"
-                  onChange={(e) => setQuestion(e.target.value)}
-                  onKeyDown={(e) => { if (e.key === "Enter") ask(); }} style={{ flex: 1, minWidth: 220 }} />
-                <button className="btn" onClick={ask} disabled={busy}><Send size={16} aria-hidden /> {busy ? "Thinking..." : "Ask"}</button>
-              </div>
+            <div className="composer">
+              <button className="composer-icon" aria-label="Attach" onClick={() => setView("upload")}><Plus size={20} aria-hidden /></button>
+              <input id="ask" type="text" value={question} placeholder="Ask anything" aria-label="Ask"
+                onChange={(e) => setQuestion(e.target.value)}
+                onKeyDown={(e) => { if (e.key === "Enter") ask(); }} />
+              <button className="composer-icon" aria-label="Voice" onClick={() => setNotice("Mic unavailable")}><Mic size={20} aria-hidden /></button>
+              <button className="send-btn" aria-label="Send" onClick={ask} disabled={busy || !question.trim()}><Send size={20} aria-hidden /></button>
             </div>
             <div className="row">
-              <button className="btn" onClick={() => openChapter(course, chapter, "practice")}><ClipboardList size={16} aria-hidden /> Start practice</button>
-              <button className="btn secondary" onClick={() => exportNotes("md")}><Download size={16} aria-hidden /> Notes MD</button>
-              <button className="btn secondary" onClick={() => exportNotes("pdf")}><Download size={16} aria-hidden /> Notes PDF</button>
-              <button className="btn secondary" onClick={() => exportNotes("docx")}><Download size={16} aria-hidden /> Notes Word</button>
+              <button className="btn" onClick={() => openChapter(course, chapter, "practice")}><ClipboardList size={16} aria-hidden /> Practice</button>
+              <button className="btn secondary" onClick={() => exportNotes("md")}><Download size={16} aria-hidden /> MD</button>
+              <button className="btn secondary" onClick={() => exportNotes("pdf")}><Download size={16} aria-hidden /> PDF</button>
+              <button className="btn secondary" onClick={() => exportNotes("docx")}><Download size={16} aria-hidden /> Word</button>
             </div>
             {notice && <p role="status">{notice}</p>}
           </section>
@@ -325,63 +366,60 @@ export default function StudyApp() {
               <>
                 <div className={`feedback ${picked === quiz.answer ? "good" : "bad"}`} role="status">
                   {picked === quiz.answer
-                    ? <><CheckCircle2 size={16} aria-hidden /> Correct. Tutor note: {quiz.why}</>
-                    : <><XCircle size={16} aria-hidden /> Not yet. Correct answer: {quiz.options[quiz.answer]}. Tutor note: {quiz.why} This topic is saved as weak and will return in Memory.</>}
+                    ? <><CheckCircle2 size={16} aria-hidden /> Correct. {quiz.why}</>
+                    : <><XCircle size={16} aria-hidden /> {quiz.options[quiz.answer]}. {quiz.why}</>}
                 </div>
                 <div className="row">
                   {quizIndex + 1 < chapter.quiz.length
-                    ? <button className="btn" onClick={() => { setQuizIndex(quizIndex + 1); setPicked(null); }}>Next question</button>
-                    : <button className="btn" onClick={() => setView("memory")}><Brain size={16} aria-hidden /> See memory plan</button>}
-                  <button className="btn secondary" onClick={() => { setQuizIndex(0); setPicked(null); }}><RotateCcw size={16} aria-hidden /> Retry chapter</button>
+                    ? <button className="btn" onClick={() => { setQuizIndex(quizIndex + 1); setPicked(null); }}>Next</button>
+                    : <button className="btn" onClick={() => setView("memory")}><Brain size={16} aria-hidden /> Memory</button>}
+                  <button className="btn secondary" onClick={() => { setQuizIndex(0); setPicked(null); }}><RotateCcw size={16} aria-hidden /> Retry</button>
                 </div>
               </>
             )}
-            <p className="meta">Mastery now {masteryOf(chapter.id)} percent. Next revision {progress[chapter.id]?.due ?? "after first answer"}.</p>
+            <p className="meta">{masteryOf(chapter.id)}%{progress[chapter.id] ? ` · ${progress[chapter.id].due}` : ""}</p>
           </section>
         )}
 
         {view === "memory" && (
           <section className="panel" aria-label="Memory revision">
-            <h3><CalendarClock size={20} aria-hidden /> Revision plan</h3>
+            <h3><CalendarClock size={20} aria-hidden /> Memory</h3>
             {dueToday.length === 0 && weakList.length === 0 && (
-              <p>No weak topic yet. Finish one Practice chapter and your revision dates will appear here: after 1, 3, 7, 14 and 30 days.</p>
+              <p>No revision due.</p>
             )}
             {allChapters.filter(({ chapter: chp }) => progress[chp.id]).map(({ course: c, chapter: chp }) => (
               <button key={chp.id} className="chapter-row" onClick={() => openChapter(c, chp, "practice")}>
                 <span className="dot" style={{ background: progress[chp.id].weak ? "#b91c1c" : "#15803d" }} aria-hidden />
-                <span style={{ flex: 1 }}><b>{chp.title}</b><br /><span className="meta">{c.short}, mastery {progress[chp.id].mastery} percent, next revision {progress[chp.id].due}</span></span>
+                <span style={{ flex: 1 }}><b>{chp.title}</b><br /><span className="meta">{c.short} · {progress[chp.id].mastery}% · {progress[chp.id].due}</span></span>
                 <ChevronRight size={20} aria-hidden />
               </button>
             ))}
-            <p className="meta">Memory is saved in this browser today. Connect DATABASE_URL for account memory across phone and laptop. Schema is ready in the repository.</p>
           </section>
         )}
 
         {view === "report" && (
           <section className="panel" aria-label="Report help">
-            <h3>Report and presentation help</h3>
-            <p>Study Buddy gives structure, data plan and viva questions. You write in your own words, so learning stays yours.</p>
+            <h3>Report</h3>
             <div className="field">
-              <label htmlFor="topic">Report topic</label>
-              <input id="topic" type="text" value={reportTopic} placeholder="Example: Working capital management of Square Textile"
+              <label htmlFor="topic">Topic</label>
+              <input id="topic" type="text" value={reportTopic} placeholder="Topic"
                 onChange={(e) => setReportTopic(e.target.value)} />
             </div>
-            <button className="btn" onClick={makeReport}><FileText size={16} aria-hidden /> Make report outline</button>
+            <button className="btn" onClick={makeReport}><FileText size={16} aria-hidden /> Outline</button>
             {report.length > 0 && <ol>{report.map((r) => <li key={r} style={{ marginBottom: 8 }}>{r}</li>)}</ol>}
             <div className="row" style={{ marginTop: 16 }}>
-              <button className="btn secondary" onClick={() => exportNotes("md")}><Download size={16} aria-hidden /> Chapter notes MD</button>
-              <button className="btn secondary" onClick={() => exportNotes("pdf")}><Download size={16} aria-hidden /> Chapter notes PDF</button>
-              <button className="btn secondary" onClick={() => exportNotes("docx")}><Download size={16} aria-hidden /> Chapter notes Word</button>
+              <button className="btn secondary" onClick={() => exportNotes("md")}><Download size={16} aria-hidden /> MD</button>
+              <button className="btn secondary" onClick={() => exportNotes("pdf")}><Download size={16} aria-hidden /> PDF</button>
+              <button className="btn secondary" onClick={() => exportNotes("docx")}><Download size={16} aria-hidden /> Word</button>
             </div>
             {notice && <p role="status">{notice}</p>}
           </section>
         )}
         {view === "upload" && (
           <section className="panel" aria-label="Upload study files">
-            <h3><FileUp size={20} aria-hidden /> Upload any study file</h3>
-            <p>PDF, PPTX, PPT, DOCX, DOC, TXT, MD, XLSX, XLS, CSV, ODT, ODP, ODS, EPUB and images JPG, PNG, WebP for handwritten notes. Maximum 10 MB per file.</p>
+            <h3><FileUp size={20} aria-hidden /> Upload</h3>
             <div className="field">
-              <label htmlFor="files">Choose files or drag and drop here</label>
+              <label htmlFor="files">Files · 10 MB</label>
               <input id="files" type="file" multiple
                 accept=".pdf,.pptx,.ppt,.docx,.doc,.txt,.md,.xlsx,.xls,.csv,.odt,.odp,.ods,.epub,.zip,.jpg,.jpeg,.png,.webp,.gif,.bmp,.heic,.json,.html,.rtf"
                 onChange={(e) => handleFiles(e.target.files)}
@@ -389,15 +427,14 @@ export default function StudyApp() {
                 onDragOver={(e) => e.preventDefault()}
                 style={{ padding: 24, border: "2px dashed var(--brand)", borderRadius: 16, width: "100%", background: "var(--surface-2)" }} />
             </div>
-            {uploading && <p role="status">Reading your files...</p>}
-            {uploads.length === 0 && !uploading && <p className="meta">No file uploaded yet in this session. Uploaded file status will show here: ready, needs OCR, needs convert, or unsupported with reason. Nothing fails silently.</p>}
+            {uploading && <p role="status">...</p>}
             {uploads.map((u, i) => (
               <div key={i} className="chapter-row" style={{ cursor: "default" }}>
                 <span className="dot" style={{ background: u.status === "ready" ? "#15803d" : u.status === "unsupported" ? "#b91c1c" : "#b45309" }} aria-hidden />
                 <span style={{ flex: 1 }}>
                   <b>{u.name}</b> <span className="chip">{u.status}</span>
                   <br /><span className="meta">{Math.max(1, Math.round(u.size / 1024))} KB. {u.reason}</span>
-                  {u.preview && <><br /><span className="meta">Preview: {u.preview.slice(0, 240)}...</span></>}
+                  {u.preview && <><br /><span className="meta">{u.preview.slice(0, 240)}...</span></>}
                 </span>
               </div>
             ))}
@@ -406,46 +443,39 @@ export default function StudyApp() {
 
         {view === "settings" && (
           <section className="panel" aria-label="AI provider settings">
-            <h3>AI provider</h3>
-            <p>Choose how the Teacher AI runs. Your key stays in this browser session only, never saved in database or repository, and is sent only to the Study Buddy server for your question. Saved-key design for accounts: encrypt with server secret before database storage, show only last 4 characters. Never share your key in chat.</p>
+            <h3>AI</h3>
             <div className="field"><label htmlFor="provider">Provider</label>
               <select id="provider" value={provider} onChange={(e) => setProvider(e.target.value)}>
-                <option value="server">Server API key, set by owner in Vercel</option>
-                <option value="own">My own API key, OpenAI, Claude, Gemini compatible</option>
-                <option value="codex">ChatGPT sign-in, Codex personal mode</option>
-                <option value="demo">Demo mode, chapter material only</option>
+                <option value="server">Server</option>
+                <option value="own">My key</option>
+                <option value="codex">ChatGPT</option>
+                <option value="demo">Demo</option>
               </select></div>
             {provider === "own" && (<>
-              <div className="field"><label htmlFor="ownkey">Your API key</label>
-                <input id="ownkey" type="password" value={ownKey} onChange={(e) => setOwnKey(e.target.value)} placeholder="Paste key here, browser session only" /></div>
-              <div className="field"><label htmlFor="ownbase">API base URL</label>
+              <div className="field"><label htmlFor="ownkey">Key</label>
+                <input id="ownkey" type="password" value={ownKey} onChange={(e) => setOwnKey(e.target.value)} placeholder="Key" /></div>
+              <div className="field"><label htmlFor="ownbase">Base URL</label>
                 <input id="ownbase" type="text" value={ownBase} onChange={(e) => setOwnBase(e.target.value)} /></div>
-              <div className="field"><label htmlFor="ownmodel">Model name</label>
+              <div className="field"><label htmlFor="ownmodel">Model</label>
                 <input id="ownmodel" type="text" value={ownModel} onChange={(e) => setOwnModel(e.target.value)} /></div>
-              <p className="meta">Claude works by Anthropic API key through an OpenAI-compatible gateway. Claude.ai login inside third-party apps is not permitted by Anthropic, so Study Buddy does not offer it.</p>
             </>)}
-            {provider === "codex" && <p className="meta">ChatGPT sign-in uses the DeepTutor experimental Codex OAuth route: each student signs in with their own ChatGPT plan on a self-hosted Study Buddy server, no API key needed. On this public website it needs the owner to enable the Codex bridge first. See docs/SETUP.md. Until then, questions answer in demo mode and say so honestly.</p>}
-            {provider === "server" && <p className="meta">Owner adds AI_API_KEY, AI_BASE_URL and AI_MODEL in Vercel. Students need no key.</p>}
-            {provider === "demo" && <p className="meta">No AI call. Teacher answers from chapter material and labels demo mode.</p>}
           </section>
         )}
 
         {view === "notebook" && (
           <section className="panel" aria-label="Course notebook sources">
-            <h3>{course.short} notebook</h3>
-            <p>Your sources for this course. Turn a source off and Teacher will not use it as context. Citations show source name with every chapter answer.</p>
+            <h3>{course.short}</h3>
             {course.chapters.map((chp) => {
               const on = sourceOn[chp.id] !== false;
               return (
                 <div key={chp.id} className="chapter-row" style={{ cursor: "default" }}>
                   <span className="dot" style={{ background: on ? "#15803d" : "#94a3b8" }} aria-hidden />
-                  <span style={{ flex: 1 }}><b>{chp.title}</b><br /><span className="meta">Citation: {chp.source}</span></span>
-                  <button className="btn secondary small" aria-pressed={on} onClick={() => setSourceOn({ ...sourceOn, [chp.id]: !on })}>{on ? "Source on" : "Source off"}</button>
+                  <span style={{ flex: 1 }}><b>{chp.title}</b><br /><span className="meta">{chp.source}</span></span>
+                  <button className="btn secondary small" aria-pressed={on} onClick={() => setSourceOn({ ...sourceOn, [chp.id]: !on })}>{on ? "On" : "Off"}</button>
                 </div>
               );
             })}
-            {uploads.length > 0 && <><h4>Your uploaded sources</h4>{uploads.map((u, i) => <p key={i} className="meta">{u.name}, status {u.status}. {u.reason}</p>)}</>}
-            <h4>Transformations</h4>
+            {uploads.length > 0 && <><h4>Uploads</h4>{uploads.map((u, i) => <p key={i} className="meta">{u.name} · {u.status}</p>)}</>}
             <div className="row">
               {["Summary", "Exam questions", "Formula sheet", "Simple explain", "Audio lesson script"].map((t) => (
                 <button key={t} className="btn secondary small" onClick={() => setTransform(t)}>{t}</button>
@@ -453,7 +483,7 @@ export default function StudyApp() {
             </div>
             {transform && (
               <div className="study-block slide-card">
-                <h4>{transform}: {chapter.title}</h4>
+                <h4>{transform}</h4>
                 {transform === "Summary" && <p>{chapter.summary}</p>}
                 {transform === "Exam questions" && <ol>{chapter.quiz.map((q) => <li key={q.q}>{q.q}</li>)}<li>Write short note on {chapter.title} with Bangladesh example.</li></ol>}
                 {transform === "Formula sheet" && (latexFormulas[chapter.id]?.length
@@ -461,11 +491,11 @@ export default function StudyApp() {
                   : <p>No formula in this chapter. Key list: {chapter.points.join("; ")}</p>)}
                 {transform === "Simple explain" && <p>Simple words: {chapter.summary} Example: {chapter.example}</p>}
                 {transform === "Audio lesson script" && <p>Host: Welcome to Study Buddy. Today {chapter.title}. {chapter.summary} Remember: {chapter.points[0]}. Example: {chapter.example} Now pause and say it in your own words. Export notes MD below for TTS or podcast use.</p>}
-                <p className="meta">Citation: {chapter.source}</p>
+                <p className="meta">{chapter.source}</p>
                 <div className="row">
-                  <button className="btn secondary small" onClick={() => exportNotes("md")}><Download size={16} aria-hidden /> Export MD</button>
-                  <button className="btn secondary small" onClick={() => exportNotes("pdf")}><Download size={16} aria-hidden /> Export PDF</button>
-                  <button className="btn secondary small" onClick={() => exportNotes("docx")}><Download size={16} aria-hidden /> Export Word</button>
+                  <button className="btn secondary small" onClick={() => exportNotes("md")}><Download size={16} aria-hidden /> MD</button>
+                  <button className="btn secondary small" onClick={() => exportNotes("pdf")}><Download size={16} aria-hidden /> PDF</button>
+                  <button className="btn secondary small" onClick={() => exportNotes("docx")}><Download size={16} aria-hidden /> Word</button>
                 </div>
                 {notice && <p role="status">{notice}</p>}
               </div>
@@ -474,22 +504,14 @@ export default function StudyApp() {
         )}
       </main>
 
-      <footer>
-        <div className="footer-inner">
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src="/logo.svg" alt="" width={28} height={28} />
-          <span><b>Study Buddy</b> by Sudipto Kumar. Built for BBA and MBA students in Bangladesh.</span>
-          <span>Built on OpenMAIC base code (MIT, THU-MAIC) and DeepTutor base code (Apache-2.0, HKUDS), modified for BBA and MBA. See NOTICE.</span>
-        </div>
-      </footer>
-
       <nav className="bottom-nav" aria-label="Main">
         <button aria-current={view === "home" ? "page" : undefined} onClick={() => setView("home")}><Home size={20} aria-hidden />Home</button>
-        <button aria-current={view === "class" ? "page" : undefined} onClick={() => setView("class")}><GraduationCap size={20} aria-hidden />Class</button>
+        <button aria-current={view === "course" ? "page" : undefined} onClick={() => setView("course")}><BookOpen size={20} aria-hidden />Courses</button>
         <button aria-current={view === "practice" ? "page" : undefined} onClick={() => setView("practice")}><ClipboardList size={20} aria-hidden />Practice</button>
         <button aria-current={view === "memory" ? "page" : undefined} onClick={() => setView("memory")}><Brain size={20} aria-hidden />Memory</button>
-        <button aria-current={view === "report" ? "page" : undefined} onClick={() => setView("report")}><FileText size={20} aria-hidden />Report</button>
+        <button onClick={() => setDrawer(true)}><Menu size={20} aria-hidden />More</button>
       </nav>
-    </>
+      </div>
+    </div>
   );
 }

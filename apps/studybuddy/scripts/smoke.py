@@ -1,0 +1,87 @@
+from playwright.sync_api import sync_playwright
+import os,pathlib,zipfile,io
+out=pathlib.Path('evidence')
+out.mkdir(exist_ok=True)
+with sync_playwright() as pw:
+ b=pw.chromium.launch(executable_path=os.getenv('CHROME','/usr/bin/chromium'),args=['--no-sandbox'])
+ for w,h in [(390,844),(1440,900)]:
+  p=b.new_page(viewport=dict(width=w,height=h))
+  errors=[]
+  p.on("pageerror",lambda e:errors.append(str(e)))
+  p.set_default_timeout(6000)
+  p.goto(os.getenv('BASE','http://127.0.0.1:3142'),wait_until='networkidle')
+  def btn(n):return p.get_by_role('button',name=n,exact=True)
+  def shot(n):
+   p.wait_for_timeout(120)
+   p.screenshot(path=out/f'{w}-{n}.png')
+   assert p.evaluate("document.documentElement.scrollWidth<=innerWidth"),n
+  def nav(n):
+   if w<1024:btn("Open navigation").click()
+   p.locator('nav:visible').get_by_role('button',name=n,exact=True).click()
+  shot('Home')
+  if w<1024:
+   btn('Open navigation').click()
+   shot('Drawer')
+   p.keyboard.press("Escape")
+   p.locator("dialog").wait_for(state='hidden')
+  assert p.locator('img[src="/logo.svg"]:visible').first.evaluate('e=>e.naturalWidth>0')
+  if w>1024:
+   btn("Collapse sidebar").click();btn("Expand sidebar").click()
+  nav("Settings")
+  p.locator('#provider').select_option('demo')
+  nav("New chat")
+  p.locator('#compose textarea').fill("Cash budget example")
+  btn("Send").click()
+  p.locator(".reply").wait_for()
+  shot("Conversation")
+  btn("Save to notes").click()
+  assert p.locator('textarea').first.input_value()
+  shot("Notes")
+  p.locator('textarea').first.fill('Test personal note')
+  nav("Search")
+  p.locator('[type=search]').fill("Cash budget example")
+  btn("Cash budget example").first.wait_for()
+  shot('Search')
+  btn("Dark mode").click()
+  p.reload(wait_until='networkidle')
+  assert p.locator('html').get_attribute('data-theme')=='dark'
+  shot('Dark')
+  nav("Notes")
+  assert p.locator('textarea').first.input_value()=='Test personal note'
+  nav("History");shot("History")
+  assert "Cash budget example" in p.locator(".line").first.inner_text()
+  p.locator('.line button').first.click()
+  p.locator(".reply").wait_for()
+  nav("Courses");shot("Courses")
+  assert p.locator('.chapter-row').count()==6
+  p.locator('.chapter-row').first.click()
+  p.locator('.chapter-row').first.click()
+  shot('Lesson')
+  nav('Classroom');btn('Generate classroom').click()
+  p.locator('.slide-stage').wait_for();shot('Classroom')
+  btn("Next").click()
+  btn("Back").click()
+  p.locator('.option').first.click()
+  p.locator('.feedback').first.wait_for()
+  shot("ClassQuiz")
+  nav('Tutor');btn('Explain simply').click()
+  p.locator('.tutor-answer').wait_for();shot('Tutor')
+  nav('Practice');p.locator('button.option').first.click()
+  p.locator('.feedback').wait_for();shot('Practice')
+  nav('Memory');p.locator('.chapter-row').first.wait_for();shot('Memory')
+  nav("Report");p.locator('#topic').fill('Working capital review');btn('Outline').click()
+  for f in ['MD','PDF','DOCX']:
+   with p.expect_download() as d:btn(f).click()
+   data=d.value.path().read_bytes()
+   if f=='DOCX':data=zipfile.ZipFile(io.BytesIO(data)).read('word/document.xml')
+   assert b'Working capital review' in data
+  shot('Report')
+  nav('Drive');btn('Refresh').click();shot('Drive')
+  nav('Sources');p.locator('#files').set_input_files(dict(name='test.txt',mimeType='text/plain',buffer=b'Cash flow'))
+  p.get_by_text("test.txt",exact=True).wait_for();shot('Sources')
+  nav('Voice');p.locator('#compose [aria-label=Voice]').click()
+  p.locator('.voice-panel').wait_for();shot('Voice')
+  nav('Settings');shot('Settings')
+  assert not errors,errors
+  print(w,'PASS')
+  p.close()

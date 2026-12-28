@@ -501,3 +501,25 @@ body:has(dialog[open]) {
   .work .desk main{padding-bottom:calc(88px + env(safe-area-inset-bottom))}
   .work .attach-sheet{bottom:calc(128px + env(safe-area-inset-bottom))}
 }
+
+/* Muse bottom match: pill composer + 5-icon nav, measured from reference.
+   Pill 60px, radius 30, 16px side margin, no ring; nav 56px, 24px icons,
+   5 equal slots, filled active, no line, press scale. */
+.work .write.pill{border-radius:30px;padding:8px 10px;box-shadow:none}
+.work .write.pill:focus-within{border-color:var(--composer-border);box-shadow:none}
+.work .pill-row{align-items:center;gap:2px}
+.work .pill-row textarea,.work .pill-row input{padding:9px 6px;font-size:16.5px;line-height:1.35}
+.work .pill .round{width:40px;height:40px;-webkit-tap-highlight-color:transparent;transition:transform .12s ease,background .12s ease,opacity .12s ease}
+.work .pill .round:active{transform:scale(.88);opacity:.75}
+.work .pill .round svg{width:24px;height:24px}
+@media(max-width:1023px){
+  .work .bottom-nav{height:calc(56px + env(safe-area-inset-bottom));padding:0 0 env(safe-area-inset-bottom);border:0;box-shadow:none}
+  .work .bottom-nav button{height:56px;min-height:56px;border-radius:0;color:#8e8e93;-webkit-tap-highlight-color:transparent;transition:color .12s ease,opacity .12s ease}
+  .work .bottom-nav button svg{width:24px;height:24px;transition:transform .12s ease}
+  .work .bottom-nav button:active{opacity:.65}
+  .work .bottom-nav button:active svg{transform:scale(.86)}
+  .work .bottom-nav button[aria-current="page"]{color:var(--text);background:transparent}
+  .work .write.pill{margin-inline:2px;bottom:calc(64px + env(safe-area-inset-bottom))}
+  .work :is(.tutor-composer){bottom:calc(64px + env(safe-area-inset-bottom))}
+}
+@media(prefers-reduced-motion:reduce){.work .pill .round,.work .bottom-nav button,.work .bottom-nav button svg{transition:none}}

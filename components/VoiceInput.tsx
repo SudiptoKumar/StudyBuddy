@@ -88,6 +88,12 @@ export default function VoiceInput({ value, onChange }: { value: string; onChang
   const loadedRef = useRef<Set<string>>(new Set());
   const readyRef = useRef(false);
   const fallbackRef = useRef<any>(null);
+  const statusRef = useRef<Status>("closed");
+  const modeRef = useRef<"tiny" | "browser" | null>(null);
+  const genRef = useRef(0);
+  const nodeRef = useRef<AudioWorkletNode | null>(null);
+  const srcRef = useRef<MediaStreamAudioSourceNode | null>(null);
+  function setSt(v: Status) { statusRef.current = v; setStatus(v); }
 
   const engineSize = ENGINE.wasm.size + ENGINE.vad.size + ENGINE.para.size;
 
@@ -99,7 +105,7 @@ export default function VoiceInput({ value, onChange }: { value: string; onChang
       setDownloaded({ en, bn });
     } catch { /* cache unavailable */ }
   }
-  useEffect(() => { return () => stopAll(false); }, []);
+  useEffect(() => { return () => { genRef.current++; stopFallback(); stopMic(); }; }, []);
 
   function applyTranscript(committed: string, open: string) {
     const text = [committed, open].filter(Boolean).join(" ").replace(/\s+/g, " ").trim();
@@ -126,8 +132,12 @@ export default function VoiceInput({ value, onChange }: { value: string; onChang
       const hit = await cache.match(spec.url);
       if (hit) { const buf = await hit.arrayBuffer(); onBytes(buf.byteLength); return buf; }
     } catch { /* no cache */ }
-    const r = await fetch(spec.url);
-    if (!r.ok || !r.body) throw new Error(`Download failed (${r.status})`);
+    let r: Response | null = null;
+    for (let attempt = 0; attempt < 2; attempt++) {
+      try { r = await fetch(spec.url); if (r.ok && r.body) break; } catch { r = null; }
+      if (attempt === 0) await new Promise((res) => setTimeout(res, 800));
+    }
+    if (!r || !r.ok || !r.body) throw new Error("Download failed");
     const reader = r.body.getReader(); const parts: Uint8Array[] = []; let got = 0;
     for (;;) { const { done, value: chunk } = await reader.read(); if (done) break; parts.push(chunk); got += chunk.length; onBytes(chunk.length); }
     const buf = await new Blob(parts as BlobPart[]).arrayBuffer();
@@ -156,22 +166,32 @@ export default function VoiceInput({ value, onChange }: { value: string; onChang
         w.addEventListener("message", onMsg);
         w.addEventListener("message", (ev) => {
           if (ev.data.type === "events") handleEvents(ev.data.ev);
-          else if (ev.data.type === "error" && readyRef.current) { setError(ev.data.text); setStatus("error"); stopMic(); }
+          else if (ev.data.type === "error" && readyRef.current && modeRef.current === "tiny") { setError(plainError(ev.data.text)); setSt("error"); stopMic(); }
         });
         w.postMessage({ type: "init", wasm, vad, para }, [wasm, vad, ...(para ? [para] : [])] as Transferable[]);
       } catch (e: any) { reject(e); }
     });
   }
 
+  function plainError(msg: string) {
+    if (/NotAllowed|permission/i.test(msg)) return "Microphone permission denied. Allow microphone, then try again.";
+    if (/Download|fetch|network|Failed to fetch/i.test(msg)) return "Voice download did not finish. Check internet, then try TinyASR again.";
+    if (/load model|recognition|memory|allocation/i.test(msg)) return "Bangla voice model could not load on this phone. Try TinyASR again, or Browser voice.";
+    return msg || "Voice failed. Try again.";
+  }
+  const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
+
   async function start() {
-    setError(""); setProgress(0); setStatus("downloading");
+    const gen = ++genRef.current; modeRef.current = "tiny";
+    stopFallback(); stopMic();
+    setError(""); setProgress(0); setSt("downloading");
     baseRef.current = value.trim(); wordsRef.current = { committed: "", open: "" }; setTranscript("");
     try {
       const worker = await ensureWorker();
       if (!loadedRef.current.has(lang)) {
         let got = engineSize; const total = engineSize + MODELS[lang].size;
         const modelGz = await fetchFile(MODELS[lang], (n) => { got += n; setProgress(Math.min(100, Math.round((got / total) * 100))); });
-        setStatus("loading");
+        setSt("loading");
         const model = await gunzip(modelGz);
         await new Promise<void>((resolve, reject) => {
           const onMsg = (ev: MessageEvent) => {
@@ -184,49 +204,122 @@ export default function VoiceInput({ value, onChange }: { value: string; onChang
         loadedRef.current.add(lang);
       }
       await refreshDownloaded();
-      const stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false } });
-      streamRef.current = stream;
-      const ctx = new AudioContext(); ctxRef.current = ctx;
-      await ctx.audioWorklet.addModule(URL.createObjectURL(new Blob([WORKLET_SRC], { type: "text/javascript" })));
-      const src = ctx.createMediaStreamSource(stream);
-      const node = new AudioWorkletNode(ctx, "sb-voice");
-      node.port.onmessage = (ev) => worker.postMessage({ type: "audio", x: ev.data }, [ev.data.buffer]);
-      src.connect(node);
-      if (ctx.state === "suspended") await ctx.resume();
-      worker.postMessage({ type: "start", file: lang, lang });
-      setStatus("listening");
+      if (gen !== genRef.current) return;
+      // Start the worker session first and wait for its ack, so a model/session
+      // failure is shown as a TinyASR error, never masked by the fallback.
+      await new Promise<void>((resolve, reject) => {
+        const to = setTimeout(() => { worker.removeEventListener("message", onMsg); reject(new Error("could not start recognition")); }, 15000);
+        const onMsg = (ev: MessageEvent) => {
+          if (ev.data.type === "started") { clearTimeout(to); worker.removeEventListener("message", onMsg); resolve(); }
+          else if (ev.data.type === "error") { clearTimeout(to); worker.removeEventListener("message", onMsg); reject(new Error(ev.data.text)); }
+        };
+        worker.addEventListener("message", onMsg);
+        worker.postMessage({ type: "start", file: lang, lang });
+      });
+      await openMic(worker, gen, true);
+      if (gen !== genRef.current) { stopMic(); return; }
+      setSt("listening");
     } catch (e: any) {
-      stopMic();
-      setError(e?.name === "NotAllowedError" ? "Microphone permission denied." : (e?.message || "Voice failed."));
-      setStatus("error");
+      if (gen !== genRef.current) return;
+      stopMic(); modeRef.current = null;
+      setError(plainError(e?.name === "NotAllowedError" ? "permission" : (e?.message || "")));
+      setSt("error");
     }
   }
 
+  async function openMic(worker: Worker, gen: number, raw: boolean) {
+    const stream = await navigator.mediaDevices.getUserMedia({
+      audio: raw ? { echoCancellation: false, noiseSuppression: false, autoGainControl: false } : true,
+    });
+    if (gen !== genRef.current) { stream.getTracks().forEach((t) => t.stop()); return; }
+    streamRef.current = stream;
+    const ctx = new AudioContext(); ctxRef.current = ctx;
+    await ctx.audioWorklet.addModule(URL.createObjectURL(new Blob([WORKLET_SRC], { type: "text/javascript" })));
+    const src = ctx.createMediaStreamSource(stream); srcRef.current = src;
+    const node = new AudioWorkletNode(ctx, "sb-voice"); nodeRef.current = node;
+    let heard = 0, peak = 0, reopened = !raw;
+    node.port.onmessage = (ev) => {
+      if (gen !== genRef.current || modeRef.current !== "tiny") return;
+      const x: Float32Array = ev.data;
+      if (!reopened) {
+        for (const v of x) peak = Math.max(peak, Math.abs(v));
+        heard += x.length;
+        if (heard >= 32000 && peak < 0.001) {
+          // Raw mic gave silence on this phone (upstream tinyasr does the same
+          // reopen): switch to browser-processed audio, keep the session.
+          reopened = true; stopMic();
+          openMic(worker, gen, false).catch(() => {});
+          return;
+        }
+      }
+      worker.postMessage({ type: "audio", x }, [x.buffer]);
+    };
+    src.connect(node);
+    if (ctx.state === "suspended") await ctx.resume();
+  }
+  function stopFallback() {
+    const rec = fallbackRef.current; fallbackRef.current = null;
+    if (rec) { rec.onresult = rec.onerror = rec.onend = null; try { rec.abort(); } catch { /* already stopped */ } }
+  }
   function stopMic() {
+    try { nodeRef.current?.disconnect(); } catch { /* ignore */ } nodeRef.current = null;
+    try { srcRef.current?.disconnect(); } catch { /* ignore */ } srcRef.current = null;
     streamRef.current?.getTracks().forEach((t) => t.stop()); streamRef.current = null;
     ctxRef.current?.close().catch(() => {}); ctxRef.current = null;
-    try { fallbackRef.current?.stop(); } catch { /* already stopped */ }
   }
   function stopAll(close = true) {
-    if (status === "listening") workerRef.current?.postMessage({ type: "stop" });
-    stopMic();
-    if (close) setStatus("closed");
+    genRef.current++;
+    if (modeRef.current === "tiny" && statusRef.current === "listening") workerRef.current?.postMessage({ type: "stop" });
+    modeRef.current = null;
+    stopFallback(); stopMic();
+    if (close) setSt("closed"); else setSt("confirm");
   }
 
-  function startFallback() {
+  async function startFallback() {
     const SR = (window as any).SpeechRecognition || (window as any).webkitSpeechRecognition;
-    if (!SR) { setError("Browser voice is not available in this browser."); return; }
-    setError(""); baseRef.current = value.trim(); wordsRef.current = { committed: "", open: "" };
-    const rec = new SR(); fallbackRef.current = rec;
-    rec.lang = lang === "bn" ? "bn-BD" : "en-US"; rec.interimResults = true; rec.continuous = true;
-    rec.onresult = (ev: any) => {
-      let committed = "", open = "";
-      for (const r of ev.results) { if (r.isFinal) committed += r[0].transcript; else open += r[0].transcript; }
-      applyTranscript(committed.trim(), open.trim());
+    if (!SR) { setError("Browser voice is not available in this browser. Use TinyASR."); setSt("error"); return; }
+    // One owner of the microphone: fully release TinyASR mic + old recognition
+    // first. Starting browser recognition while either is still ending is what
+    // produced "Browser voice failed (aborted)" on Karn's phone.
+    const gen = ++genRef.current; modeRef.current = "browser";
+    if (statusRef.current === "listening") workerRef.current?.postMessage({ type: "stop" });
+    stopFallback(); stopMic();
+    setError(""); baseRef.current = value.trim(); wordsRef.current = { committed: "", open: "" }; setTranscript("");
+    await sleep(400);
+    if (gen !== genRef.current) return;
+    let retries = 0;
+    const launch = () => {
+      if (gen !== genRef.current || modeRef.current !== "browser") return;
+      const rec = new SR(); fallbackRef.current = rec;
+      rec.lang = lang === "bn" ? "bn-BD" : "en-US"; rec.interimResults = true; rec.continuous = false;
+      rec.onresult = (ev: any) => {
+        if (gen !== genRef.current) return;
+        retries = 0;
+        let committed = wordsRef.current.committed, open = "";
+        for (const r of ev.results) { if (r.isFinal) committed = `${committed} ${r[0].transcript}`.trim(); else open += r[0].transcript; }
+        wordsRef.current.committed = committed;
+        applyTranscript(committed, open.trim());
+      };
+      rec.onerror = (ev: any) => {
+        if (gen !== genRef.current || modeRef.current !== "browser") return;
+        if ((ev.error === "aborted" || ev.error === "no-speech") && retries < 2) {
+          retries++; setTimeout(launch, 500); return;
+        }
+        if (ev.error === "aborted" || ev.error === "no-speech") return; // onend decides
+        modeRef.current = null;
+        setError(ev.error === "not-allowed" ? "Microphone permission denied. Allow microphone, then try again."
+          : ev.error === "network" ? "Browser voice needs internet and it failed. Try TinyASR, it works offline."
+          : "Browser voice stopped. Try TinyASR again.");
+        setSt("error");
+      };
+      rec.onend = () => {
+        if (gen !== genRef.current || modeRef.current !== "browser") return;
+        if (statusRef.current === "listening") setTimeout(launch, 350);
+      };
+      try { rec.start(); setSt("listening"); }
+      catch { if (retries < 2) { retries++; setTimeout(launch, 500); } }
     };
-    rec.onerror = (ev: any) => { setError(`Browser voice failed (${ev.error}).`); setStatus("error"); };
-    rec.onend = () => { if (status === "listening") setStatus("confirm"); };
-    rec.start(); setStatus("listening");
+    launch();
   }
 
   async function deleteDownloads() {
@@ -238,7 +331,7 @@ export default function VoiceInput({ value, onChange }: { value: string; onChang
 
   if (status === "closed") {
     return (
-      <button className="composer-icon" aria-label="Voice" onClick={() => { setStatus("confirm"); refreshDownloaded(); }}>
+      <button className="composer-icon" aria-label="Voice" onClick={() => { setSt("confirm"); refreshDownloaded(); }}>
         <Mic size={20} aria-hidden />
       </button>
     );
@@ -247,7 +340,7 @@ export default function VoiceInput({ value, onChange }: { value: string; onChang
   return (
     <div className="voice-wrap">
       <button className={`composer-icon ${status === "listening" ? "voice-live" : ""}`} aria-label="Voice"
-        onClick={() => (status === "listening" ? stopAll() : setStatus("closed"))}>
+        onClick={() => (status === "listening" ? stopAll() : stopAll())}>
         {status === "listening" ? <Square size={20} aria-hidden /> : <Mic size={20} aria-hidden />}
       </button>
       <div className="voice-panel" role="dialog" aria-label="Voice input">

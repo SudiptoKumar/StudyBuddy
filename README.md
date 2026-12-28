@@ -42,7 +42,7 @@ Study Buddy teaches your real chapters like a classroom, checks your practice li
 - Practice mode: quiz from your chapter, Tutor agent explains the mistake step
 - Memory mode: weak topics return after 1, 3, 7, 14 and 30 days
 - Report Help: report outline, data plan, presentation structure, viva preparation
-- Upload any study file: PDF, PPTX, PPT, DOCX, DOC, TXT, MD, XLSX, XLS, CSV, ODT, ODP, ODS, EPUB, JPG, PNG, WebP
+- Google Drive default source: Muse syncs 7th Semester folder into Neon index, no extra upload, no Google Cloud Console needed. PDF, PPTX, DOCX, XLSX, TXT, MD, images and more indexed with citations
 - Honest upload status per file: ready, needs OCR, needs convert, unsupported with reason
 - Notes export: Markdown, PDF and Word DOCX download
 - Telegram bot: courses, notes file, quiz, revision and report commands, document upload accepted
@@ -62,7 +62,7 @@ Study Buddy teaches your real chapters like a classroom, checks your practice li
 - Student practices quiz questions from that chapter only
 - Wrong answer saves the topic as weak with a revision date
 - Memory screen brings weak topics back before forgetting
-- Uploaded files are parsed server-side and text becomes ready for class, quiz and notes
+- Drive files are parsed server-side, chunks stored in Neon memory, answers cite file name. Optional add-file attach stays in Sources
 
 ## Privacy and Safety
 
@@ -95,7 +95,9 @@ Environment variables, names only:
 - `AI_API_KEY` turns live AI teacher on
 - `AI_BASE_URL` OpenAI-compatible provider base URL
 - `AI_MODEL` model name
-- `DATABASE_URL` Neon PostgreSQL connection for account memory
+- `DATABASE_URL` Neon PostgreSQL connection for memory, chats, progress, Drive index
+- `DRIVE_FOLDER_ID` default 7th Semester folder
+- `SYNC_SECRET` protects Muse Drive index ingest, Vercel only. No Google Cloud Console, no card: Muse syncs Drive through its connected Drive, app reads Neon index
 - `TELEGRAM_BOT_TOKEN` from BotFather
 - `TELEGRAM_WEBHOOK_SECRET` random secret for webhook check
 - `NEXT_PUBLIC_SITE_URL` live website URL
@@ -137,3 +139,6 @@ MIT. See [LICENSE](LICENSE).
 - DeepTutor by HKUDS, University of Hong Kong, Apache License 2.0. Adapted file: `lib/deeptutor/scheduler.ts`, TypeScript port of DeepTutor `deeptutor/learning/scheduler.py` interval sequences. License: `licenses/DeepTutor-LICENSE.txt`, notices in `NOTICE`
 - ChatGPT sign-in route follows DeepTutor experimental Codex OAuth design. Each user signs in with their own ChatGPT plan. Claude.ai login in third-party apps is not permitted by Anthropic, so Claude uses API key only
 - Full proof list: `docs/BASE_CODE.md`
+
+## Drive sync, no console
+Muse has Drive connected. Muse runs `node scripts/sync-drive-to-neon.mjs` to index the 7th Semester folder into Neon. Study Buddy reads the Neon index by default, answers cite file name, no extra upload, no Google Cloud Console, no card. Neon free project `StudyBuddy` in Karn's existing Neon account, Singapore region, `DATABASE_URL` and `SYNC_SECRET` in Vercel only.

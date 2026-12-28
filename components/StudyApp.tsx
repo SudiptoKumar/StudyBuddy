@@ -3,7 +3,7 @@ import { useEffect, useMemo, useState } from "react";
 import {
   Wallet, TrendingUp, Sigma, ShieldCheck, Globe2, Landmark, BookOpen, GraduationCap,
   Brain, FileText, Home, Moon, Sun, Download, Send, CheckCircle2, XCircle, RotateCcw,
-  Sparkles, MessageCircleQuestion, ClipboardList, CalendarClock, ChevronRight, Upload, FileUp, Menu, SquarePen, Search, Plus, Mic, Copy, Settings, Play, NotebookPen, X,
+  Sparkles, MessageCircleQuestion, ClipboardList, CalendarClock, ChevronRight, FileUp, HardDrive, RefreshCw, Database, Menu, SquarePen, Search, Plus, Mic, Copy, Settings, Play, NotebookPen, X,
 } from "lucide-react";
 import { courses, allChapters, type Course, type Chapter } from "@/lib/courses";
 import { FormulaBox, MathText } from "@/components/MathText";
@@ -12,7 +12,8 @@ import { latexFormulas } from "@/lib/formulas";
 import { nextReviewDate } from "@/lib/deeptutor/scheduler";
 
 const icons: Record<string, typeof Wallet> = { Wallet, TrendingUp, Sigma, ShieldCheck, Globe2, Landmark };
-type View = "home" | "course" | "class" | "practice" | "memory" | "report" | "upload" | "settings" | "notebook";
+type View = "home" | "course" | "class" | "practice" | "memory" | "report" | "sources" | "settings" | "notebook";
+type DriveFile = { id:string; name:string; folder?:string; size:number; status:string; reason:string; chunks?:string[] };
 type Uploaded = { name: string; size: number; status: string; reason: string; preview?: string };
 type Progress = Record<string, { mastery: number; due: string; weak: boolean; attempts: number }>;
 
@@ -44,6 +45,9 @@ export default function StudyApp() {
   const [drawer, setDrawer] = useState(false);
   const [search, setSearch] = useState("");
   const [mode, setMode] = useState<"class" | "socratic">("class");
+  const [drive, setDrive] = useState<{configured:boolean;connected:boolean;folderName:string;indexed:number;database:string}>({configured:false,connected:false,folderName:"7th Semester",indexed:0,database:"not_connected"});
+  const [driveFiles, setDriveFiles] = useState<DriveFile[]>([]);
+  const [syncing, setSyncing] = useState(false);
 
   useEffect(() => {
     try {
@@ -51,6 +55,8 @@ export default function StudyApp() {
       if (saved) setProgress(JSON.parse(saved));
       if (localStorage.getItem("study-buddy-theme") === "dark") setDark(true);
     } catch { /* first visit */ }
+    fetch("/api/drive/status").then(r=>r.json()).then(setDrive).catch(()=>{}); fetch("/api/sources").then(r=>r.json()).then(d=>setDriveFiles((d.files||[]).map((f:any)=>({id:f.id,name:f.name,folder:f.folder,size:Number(f.size||0),status:f.status,reason:""})))).catch(()=>{});
+    
   }, []);
   useEffect(() => {
     document.documentElement.dataset.theme = dark ? "dark" : "light";
@@ -80,11 +86,16 @@ export default function StudyApp() {
     if (picked !== null) return;
     setPicked(i);
     const quiz = chapter.quiz[quizIndex];
+  function score(f:DriveFile,q:string){const t=((f.chunks||[]).join(" ")+" "+f.name).toLowerCase();return q.toLowerCase().split(/\W+/).filter(w=>w.length>3&&t.includes(w)).length}
+  async function syncDrive(){setSyncing(true);try{const r=await fetch("/api/sources");const d=await r.json();setDriveFiles((d.files||[]).map((f:any)=>({id:f.id,name:f.name,folder:f.folder,size:Number(f.size||0),status:f.status,reason:""})));setDrive(v=>({...v,connected:d.indexed>0,indexed:d.indexed,database:d.database}));setNotice(d.indexed?`${d.indexed} files indexed`:"Waiting for sync")}catch{setNotice("Sync failed")}setSyncing(false)}
+  async function neonSources(q:string){const local=driveFiles.filter(f=>sourceOn[f.id]!==false && f.chunks?.length).sort((a,b)=>score(b,q)-score(a,q)).slice(0,3).map(f=>({name:f.name,text:(f.chunks||[]).join(" ")}));if(local.length)return local;try{const r=await fetch("/api/sources",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({q})});const d=await r.json();return d.results||[]}catch{return[]}}
+  async function saveMemory(type:string,data:object){fetch("/api/memory",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({type,...data})}).catch(()=>{})}
     const correct = i === quiz.answer;
     setProgress((prev) => {
       const old = prev[chapter.id] ?? { mastery: 20, due: "", weak: false, attempts: 0 };
       const mastery = Math.max(5, Math.min(100, old.mastery + (correct ? 18 : -12)));
-      return { ...prev, [chapter.id]: { mastery, due: nextReviewDate(mastery, course.kind), weak: mastery < 55, attempts: old.attempts + 1 } };
+      const due=nextReviewDate(mastery, course.kind); saveMemory("progress",{chapterId:chapter.id,mastery,weak:mastery<55,due,attempts:old.attempts+1});
+      return { ...prev, [chapter.id]: { mastery, due, weak: mastery < 55, attempts: old.attempts + 1 } };
     });
   }
   async function ask() {
@@ -93,7 +104,8 @@ export default function StudyApp() {
     try {
       const res = await fetch("/api/chat", {
         method: "POST", headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ question: q, course: course.title, chapter: chapter.title, context: chapter.summary, provider, ownKey: provider === "own" ? ownKey : undefined, ownBase, ownModel }),
+        body: JSON.stringify({ question: q, course: course.title, chapter: chapter.title, context: chapter.summary, provider, ownKey: provider === "own" ? ownKey : undefined, ownBase, ownModel,
+          sources: await neonSources(q) }),
       });
       const data = await res.json();
       setChat((c) => [...c, { role: data.mode === "ai" ? "Teacher" : "Demo", text: data.answer }]);
@@ -147,6 +159,10 @@ export default function StudyApp() {
   }
 
   const quiz = chapter.quiz[quizIndex];
+  function score(f:DriveFile,q:string){const t=((f.chunks||[]).join(" ")+" "+f.name).toLowerCase();return q.toLowerCase().split(/\W+/).filter(w=>w.length>3&&t.includes(w)).length}
+  async function syncDrive(){setSyncing(true);try{const r=await fetch("/api/sources");const d=await r.json();setDriveFiles((d.files||[]).map((f:any)=>({id:f.id,name:f.name,folder:f.folder,size:Number(f.size||0),status:f.status,reason:""})));setDrive(v=>({...v,connected:d.indexed>0,indexed:d.indexed,database:d.database}));setNotice(d.indexed?`${d.indexed} files indexed`:"Waiting for sync")}catch{setNotice("Sync failed")}setSyncing(false)}
+  async function neonSources(q:string){const local=driveFiles.filter(f=>sourceOn[f.id]!==false && f.chunks?.length).sort((a,b)=>score(b,q)-score(a,q)).slice(0,3).map(f=>({name:f.name,text:(f.chunks||[]).join(" ")}));if(local.length)return local;try{const r=await fetch("/api/sources",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({q})});const d=await r.json();return d.results||[]}catch{return[]}}
+  async function saveMemory(type:string,data:object){fetch("/api/memory",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({type,...data})}).catch(()=>{})}
 
   const history = allChapters.filter(({ chapter: chp, course: c }) =>
     (chp.title + c.title).toLowerCase().includes(search.toLowerCase()));
@@ -171,7 +187,7 @@ export default function StudyApp() {
           <input type="text" value={search} placeholder="Search" aria-label="Search chapters" onChange={(e) => setSearch(e.target.value)} />
         </div>
         <nav className="side-nav" aria-label="App">
-          {([["home", Home, "Home"], ["practice", ClipboardList, "Practice"], ["memory", Brain, "Memory"], ["report", FileText, "Report"], ["upload", Upload, "Upload"], ["notebook", NotebookPen, "Notebook"]] as const).map(([v, Icon, label]) => (
+          {([["home", Home, "Home"], ["practice", ClipboardList, "Practice"], ["memory", Brain, "Memory"], ["report", FileText, "Report"], ["sources", HardDrive, "Drive"], ["notebook", NotebookPen, "Notebook"]] as const).map(([v, Icon, label]) => (
             <button key={v} aria-current={view === v ? "page" : undefined} onClick={() => go(v)}><Icon size={20} aria-hidden />{label}</button>
           ))}
         </nav>
@@ -212,7 +228,7 @@ export default function StudyApp() {
                 <ChevronRight size={20} aria-hidden />
               </button>
               <div className="quick">
-                {([["class", GraduationCap, "Class"], ["practice", ClipboardList, "Practice"], ["upload", Upload, "Upload"], ["notebook", NotebookPen, "Notes"]] as const).map(([v, Icon, label]) => (
+                {([["class", GraduationCap, "Class"], ["practice", ClipboardList, "Practice"], ["sources", HardDrive, "Drive"], ["notebook", NotebookPen, "Notes"]] as const).map(([v, Icon, label]) => (
                   <button key={v} onClick={() => setView(v)}><Icon size={24} aria-hidden />{label}</button>
                 ))}
               </div>
@@ -248,7 +264,7 @@ export default function StudyApp() {
             </div>
             <h2 className="section">{course.title}</h2>
             <div className="tabs" role="tablist" aria-label="Study modes">
-              {([["course", BookOpen, "Chapters"], ["class", GraduationCap, "Class"], ["practice", ClipboardList, "Practice"], ["memory", Brain, "Memory"], ["report", FileText, "Report"], ["upload", Upload, "Upload"], ["settings", Sparkles, "AI"], ["notebook", BookOpen, "Notebook"]] as const).map(([v, Icon, label]) => (
+              {([["course", BookOpen, "Chapters"], ["class", GraduationCap, "Class"], ["practice", ClipboardList, "Practice"], ["memory", Brain, "Memory"], ["report", FileText, "Report"], ["sources", HardDrive, "Drive"], ["settings", Sparkles, "AI"], ["notebook", BookOpen, "Notebook"]] as const).map(([v, Icon, label]) => (
                 <button key={v} role="tab" aria-selected={view === v} className="tab" onClick={() => setView(v)}>
                   <Icon size={16} aria-hidden /> {label}
                 </button>
@@ -335,7 +351,7 @@ export default function StudyApp() {
               </div>
             )}
             <div className="composer">
-              <button className="composer-icon" aria-label="Attach" onClick={() => setView("upload")}><Plus size={20} aria-hidden /></button>
+              <button className="composer-icon" aria-label="Attach" onClick={() => setView("sources")}><Plus size={20} aria-hidden /></button>
               <input id="ask" type="text" value={question} placeholder="Ask anything" aria-label="Ask"
                 onChange={(e) => setQuestion(e.target.value)}
                 onKeyDown={(e) => { if (e.key === "Enter") ask(); }} />
@@ -415,9 +431,22 @@ export default function StudyApp() {
             {notice && <p role="status">{notice}</p>}
           </section>
         )}
-        {view === "upload" && (
-          <section className="panel" aria-label="Upload study files">
-            <h3><FileUp size={20} aria-hidden /> Upload</h3>
+        {view === "sources" && (
+          <section className="panel" aria-label="Drive sources">
+            <h3><HardDrive size={20} aria-hidden /> Drive</h3>
+            <div className="chapter-row" style={{cursor:"default"}}>
+              <span className="dot" style={{background:drive.connected?"#15803d":"#b45309"}} aria-hidden />
+              <span style={{flex:1}}><b>{drive.folderName}</b><br/><span className="meta">{drive.connected?`${drive.indexed} indexed`:"Waiting for sync"} · Neon {drive.database==="connected"?"connected":"not connected"}</span></span>
+              <button className="btn small" onClick={syncDrive} disabled={syncing}><RefreshCw size={16} aria-hidden /> {syncing?"Loading":"Refresh"}</button>
+            </div>
+            {notice && <p role="status">{notice}</p>}
+            {driveFiles.map(f=>{const on=sourceOn[f.id]!==false;return(
+              <div key={f.id} className="chapter-row" style={{cursor:"default"}}>
+                <span className="dot" style={{background:f.status==="ready"?"#15803d":"#b45309"}} aria-hidden />
+                <span style={{flex:1}}><b>{f.name}</b> <span className="chip">{f.status}</span><br/><span className="meta">{f.folder}</span></span>
+                <button className="btn secondary small" aria-pressed={on} onClick={()=>setSourceOn({...sourceOn,[f.id]:!on})}>{on?"On":"Off"}</button>
+              </div>)})}
+            <h4><FileUp size={16} aria-hidden /> Add file</h4>
             <div className="field">
               <label htmlFor="files">Files · 10 MB</label>
               <input id="files" type="file" multiple
@@ -444,6 +473,8 @@ export default function StudyApp() {
         {view === "settings" && (
           <section className="panel" aria-label="AI provider settings">
             <h3>AI</h3>
+            <div className="chapter-row" style={{cursor:"default"}}><HardDrive size={20} aria-hidden /><span style={{flex:1}}><b>Drive</b></span><span className="chip">{drive.connected?"Synced":"Waiting"}</span></div>
+            <div className="chapter-row" style={{cursor:"default"}}><Database size={20} aria-hidden /><span style={{flex:1}}><b>Neon memory</b></span><span className="chip">{drive.database==="connected"?"Connected":"Local"}</span></div>
             <div className="field"><label htmlFor="provider">Provider</label>
               <select id="provider" value={provider} onChange={(e) => setProvider(e.target.value)}>
                 <option value="server">Server</option>
@@ -475,7 +506,7 @@ export default function StudyApp() {
                 </div>
               );
             })}
-            {uploads.length > 0 && <><h4>Uploads</h4>{uploads.map((u, i) => <p key={i} className="meta">{u.name} · {u.status}</p>)}</>}
+            {driveFiles.length > 0 && <><h4>Drive</h4>{driveFiles.slice(0,20).map(f=><p key={f.id} className="meta">{f.name} · {f.status}</p>)}</>}{uploads.length > 0 && <><h4>Files</h4>{uploads.map((u, i) => <p key={i} className="meta">{u.name} · {u.status}</p>)}</>}
             <div className="row">
               {["Summary", "Exam questions", "Formula sheet", "Simple explain", "Audio lesson script"].map((t) => (
                 <button key={t} className="btn secondary small" onClick={() => setTransform(t)}>{t}</button>

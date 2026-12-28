@@ -37,3 +37,7 @@ model CourseChunk {
   source    String
   // pgvector embedding column is added by SQL migration: ALTER TABLE "CourseChunk" ADD COLUMN embedding vector(1536);
 }
+
+model DriveFile { id String @id name String mime String? size BigInt? status String? folder String? modifiedAt String? syncedAt DateTime @default(now()) @@map("sb_drive_files") }
+model DriveChunk { id String @id fileId String @map("file_id") fileName String @map("file_name") chunkIndex Int @map("chunk_index") content String @@map("sb_drive_chunks") }
+model ChatMemory { id String @id chapterId String? @map("chapter_id") question String? answer String? createdAt DateTime @default(now()) @map("created_at") @@map("sb_chats") }

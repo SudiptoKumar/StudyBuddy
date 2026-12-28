@@ -6,18 +6,16 @@ import {
   Sparkles, MessageCircleQuestion, ClipboardList, CalendarClock, ChevronRight, Upload, FileUp,
 } from "lucide-react";
 import { courses, allChapters, type Course, type Chapter } from "@/lib/courses";
+import { FormulaBox, MathText } from "@/components/MathText";
+import { CashBudgetTable, RiskReturnChart, MermaidDiagram } from "@/components/StudyExtras";
+import { latexFormulas } from "@/lib/formulas";
+import { nextReviewDate } from "@/lib/deeptutor/scheduler";
 
 const icons: Record<string, typeof Wallet> = { Wallet, TrendingUp, Sigma, ShieldCheck, Globe2, Landmark };
-type View = "home" | "course" | "class" | "practice" | "memory" | "report" | "upload";
+type View = "home" | "course" | "class" | "practice" | "memory" | "report" | "upload" | "settings";
 type Uploaded = { name: string; size: number; status: string; reason: string; preview?: string };
 type Progress = Record<string, { mastery: number; due: string; weak: boolean; attempts: number }>;
 
-const intervals = [1, 3, 7, 14, 30];
-function nextDue(mastery: number) {
-  const step = mastery >= 90 ? 4 : mastery >= 75 ? 3 : mastery >= 55 ? 2 : mastery >= 35 ? 1 : 0;
-  const d = new Date(); d.setDate(d.getDate() + intervals[step]);
-  return d.toISOString().slice(0, 10);
-}
 
 export default function StudyApp() {
   const [view, setView] = useState<View>("home");
@@ -35,6 +33,12 @@ export default function StudyApp() {
   const [notice, setNotice] = useState("");
   const [uploads, setUploads] = useState<Uploaded[]>([]);
   const [uploading, setUploading] = useState(false);
+  const [provider, setProvider] = useState("server");
+  const [ownKey, setOwnKey] = useState("");
+  const [ownBase, setOwnBase] = useState("https://api.openai.com/v1");
+  const [ownModel, setOwnModel] = useState("gpt-4o-mini");
+  const [socraticStep, setSocraticStep] = useState(0);
+  const [beta, setBeta] = useState(1.2);
 
   useEffect(() => {
     try {
@@ -65,7 +69,7 @@ export default function StudyApp() {
 
   function openCourse(c: Course) { setCourse(c); setChapter(c.chapters[0]); setView("course"); }
   function openChapter(c: Course, chp: Chapter, v: View) {
-    setCourse(c); setChapter(chp); setQuizIndex(0); setPicked(null); setChat([]); setView(v);
+    setCourse(c); setChapter(chp); setQuizIndex(0); setPicked(null); setChat([]); setSocraticStep(0); setView(v);
   }
   function answer(i: number) {
     if (picked !== null) return;
@@ -75,7 +79,7 @@ export default function StudyApp() {
     setProgress((prev) => {
       const old = prev[chapter.id] ?? { mastery: 20, due: "", weak: false, attempts: 0 };
       const mastery = Math.max(5, Math.min(100, old.mastery + (correct ? 18 : -12)));
-      return { ...prev, [chapter.id]: { mastery, due: nextDue(mastery), weak: mastery < 55, attempts: old.attempts + 1 } };
+      return { ...prev, [chapter.id]: { mastery, due: nextReviewDate(mastery, course.kind), weak: mastery < 55, attempts: old.attempts + 1 } };
     });
   }
   async function ask() {
@@ -84,7 +88,7 @@ export default function StudyApp() {
     try {
       const res = await fetch("/api/chat", {
         method: "POST", headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ question: q, course: course.title, chapter: chapter.title, context: chapter.summary }),
+        body: JSON.stringify({ question: q, course: course.title, chapter: chapter.title, context: chapter.summary, provider, ownKey: provider === "own" ? ownKey : undefined, ownBase, ownModel }),
       });
       const data = await res.json();
       setChat((c) => [...c, { role: data.mode === "ai" ? "Teacher AI" : "Teacher (demo mode)", text: data.answer }]);
@@ -202,7 +206,7 @@ export default function StudyApp() {
             </div>
             <h2 className="section">{course.title}</h2>
             <div className="tabs" role="tablist" aria-label="Study modes">
-              {([["course", BookOpen, "Chapters"], ["class", GraduationCap, "Class"], ["practice", ClipboardList, "Practice"], ["memory", Brain, "Memory"], ["report", FileText, "Report Help"], ["upload", Upload, "Upload"]] as const).map(([v, Icon, label]) => (
+              {([["course", BookOpen, "Chapters"], ["class", GraduationCap, "Class"], ["practice", ClipboardList, "Practice"], ["memory", Brain, "Memory"], ["report", FileText, "Report Help"], ["upload", Upload, "Upload"], ["settings", Sparkles, "AI Settings"]] as const).map(([v, Icon, label]) => (
                 <button key={v} role="tab" aria-selected={view === v} className="tab" onClick={() => setView(v)}>
                   <Icon size={16} aria-hidden /> {label}
                 </button>
@@ -235,6 +239,15 @@ export default function StudyApp() {
                 {chapter.formula && <div className="formula">{chapter.formula}</div>}
                 <ul className="clean">{chapter.points.map((p) => <li key={p}>{p}</li>)}</ul>
                 <div className="source">Source: {chapter.source}</div>
+                {(latexFormulas[chapter.id] ?? []).map((f) => (
+                  <div key={f.label}>
+                    <FormulaBox latex={f.latex} label={f.label} />
+                    <ol className="clean">{f.steps.map((st) => <li key={st}><MathText text={st} /></li>)}</ol>
+                  </div>
+                ))}
+                {chapter.id === "wc-cash" && <CashBudgetTable />}
+                {(chapter.id === "inv-capm" || chapter.id === "inv-portfolio") && <RiskReturnChart />}
+                {chapter.id === "cr-7cs" && <MermaidDiagram title="Loan approval flow" code={"flowchart TD\n A[Loan application] --> B{7Cs check}\n B -->|Pass| C[Credit committee]\n B -->|Fail| D[Reject with reason]\n C --> E[Sanction and documentation]\n E --> F[Disburse and supervise]"} />}
               </div>
             </div>
             <div className="msg">
@@ -247,6 +260,36 @@ export default function StudyApp() {
                 <div className="bubble"><b className="name">{m.role}</b>{m.text}</div>
               </div>
             ))}
+
+            <div className="study-block slide-card">
+              <h4>Slide lesson: {chapter.title}</h4>
+              <ul className="clean">{chapter.points.slice(0, 3).map((pt) => <li key={pt}>{pt}</li>)}</ul>
+              <p className="meta">Concept card: {chapter.example}</p>
+            </div>
+            <div className="study-block">
+              <h4>Socratic teach mode</h4>
+              <p>{[
+                `First, in your own words: what problem does ${chapter.title} solve?`,
+                `Good. Now which formula or list from this chapter would you use first, and why?`,
+                `Now test it: ${chapter.example} What changes if the key number rises?`,
+                `Final check: explain ${chapter.title} to a friend in two sentences, with one Bangladesh example.`,
+              ][socraticStep]}</p>
+              <div className="row">
+                <button className="btn secondary small" disabled={socraticStep === 0} onClick={() => setSocraticStep(socraticStep - 1)}>Back</button>
+                {socraticStep < 3
+                  ? <button className="btn small" onClick={() => setSocraticStep(socraticStep + 1)}>I answered, next question</button>
+                  : <button className="btn small" onClick={() => openChapter(course, chapter, "practice")}>Finish, start practice</button>}
+                <span className="chip">Step {socraticStep + 1} of 4</span>
+              </div>
+            </div>
+            {chapter.id === "inv-capm" && (
+              <div className="study-block">
+                <h4>Interactive widget: CAPM beta simulator</h4>
+                <label htmlFor="beta">Beta: {beta.toFixed(1)}</label>
+                <input id="beta" type="range" min="0" max="2" step="0.1" value={beta} onChange={(e) => setBeta(Number(e.target.value))} style={{ width: "100%" }} />
+                <p>Risk-free 8 percent, market 14 percent. Required return = 8 + {beta.toFixed(1)} x 6 = <b>{(8 + beta * 6).toFixed(1)} percent</b>. {beta > 1 ? "More volatile than market." : beta < 1 ? "Calmer than market." : "Same risk as market."}</p>
+              </div>
+            )}
             <div className="field">
               <label htmlFor="ask">Ask teacher anything from this chapter</label>
               <div className="row">
@@ -358,6 +401,32 @@ export default function StudyApp() {
             ))}
           </section>
         )}
+
+        {view === "settings" && (
+          <section className="panel" aria-label="AI provider settings">
+            <h3>AI provider</h3>
+            <p>Choose how the Teacher AI runs. Your key stays in this browser session and is sent only to the Study Buddy server for your question. Never share your key in chat.</p>
+            <div className="field"><label htmlFor="provider">Provider</label>
+              <select id="provider" value={provider} onChange={(e) => setProvider(e.target.value)}>
+                <option value="server">Server API key, set by owner in Vercel</option>
+                <option value="own">My own API key, OpenAI, Claude, Gemini compatible</option>
+                <option value="codex">ChatGPT sign-in, Codex personal mode</option>
+                <option value="demo">Demo mode, chapter material only</option>
+              </select></div>
+            {provider === "own" && (<>
+              <div className="field"><label htmlFor="ownkey">Your API key</label>
+                <input id="ownkey" type="password" value={ownKey} onChange={(e) => setOwnKey(e.target.value)} placeholder="Paste key here, browser session only" /></div>
+              <div className="field"><label htmlFor="ownbase">API base URL</label>
+                <input id="ownbase" type="text" value={ownBase} onChange={(e) => setOwnBase(e.target.value)} /></div>
+              <div className="field"><label htmlFor="ownmodel">Model name</label>
+                <input id="ownmodel" type="text" value={ownModel} onChange={(e) => setOwnModel(e.target.value)} /></div>
+              <p className="meta">Claude works by Anthropic API key through an OpenAI-compatible gateway. Claude.ai login inside third-party apps is not permitted by Anthropic, so Study Buddy does not offer it.</p>
+            </>)}
+            {provider === "codex" && <p className="meta">ChatGPT sign-in uses the DeepTutor experimental Codex OAuth route: each student signs in with their own ChatGPT plan on a self-hosted Study Buddy server, no API key needed. On this public website it needs the owner to enable the Codex bridge first. See docs/SETUP.md. Until then, questions answer in demo mode and say so honestly.</p>}
+            {provider === "server" && <p className="meta">Owner adds AI_API_KEY, AI_BASE_URL and AI_MODEL in Vercel. Students need no key.</p>}
+            {provider === "demo" && <p className="meta">No AI call. Teacher answers from chapter material and labels demo mode.</p>}
+          </section>
+        )}
       </main>
 
       <footer>
@@ -365,7 +434,7 @@ export default function StudyApp() {
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img src="/logo.svg" alt="" width={28} height={28} />
           <span><b>Study Buddy</b> by Sudipto Kumar. Built for BBA and MBA students in Bangladesh.</span>
-          <span>Classroom idea inspired by OpenMAIC (MIT). Tutor memory idea inspired by DeepTutor (Apache-2.0). Own code, own brand.</span>
+          <span>Built on OpenMAIC base code (MIT, THU-MAIC) and DeepTutor base code (Apache-2.0, HKUDS), modified for BBA and MBA. See NOTICE.</span>
         </div>
       </footer>
 

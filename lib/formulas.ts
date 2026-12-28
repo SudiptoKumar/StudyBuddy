@@ -1,0 +1,35 @@
+export const latexFormulas: Record<string, { label: string; latex: string; steps: string[] }[]> = {
+  "wc-policy": [{ label: "Net Working Capital", latex: "NWC = CA - CL", steps: ["List current assets: cash, receivables, inventory", "List current liabilities: payables, short-term loan", "Subtract. Positive NWC is the safety cushion."] }],
+  "wc-cash": [{ label: "Cash Budget Ending Balance", latex: "\\text{Ending Cash} = \\text{Beginning} + \\text{Collections} - \\text{Payments}", steps: ["Beginning cash balance", "Add collections: cash sales plus credit collection by pattern", "Subtract payments: purchases, wages, rent, tax", "Compare with minimum balance. Shortage means borrow."] }],
+  "wc-inventory": [{ label: "Economic Order Quantity", latex: "EOQ = \\sqrt{\\frac{2DS}{H}}", steps: ["D = annual demand in units", "S = ordering cost per order", "H = carrying cost per unit per year", "At EOQ, ordering cost equals carrying cost."] }],
+  "wc-factoring": [{ label: "Factoring Net Cash", latex: "\\text{Net Cash} = \\text{Advance} - \\text{Commission} - \\text{Interest}", steps: ["Advance = advance percent of invoice value", "Commission on total receivables", "Interest on advance for collection period", "Reserve released after debtor pays."] }],
+  "wc-financing": [{ label: "Cost of Trade Credit", latex: "\\text{Cost} = \\frac{d}{100-d} \\times \\frac{360}{\\text{credit days} - \\text{discount days}}", steps: ["d = discount percent, example 2/10 net 30", "360 divided by extra days taken", "Result is yearly cost of missing discount."] }],
+  "inv-stats": [{ label: "Coefficient of Variation", latex: "CV = \\frac{\\sigma}{E(R)}", steps: ["Sigma is standard deviation, total risk", "E(R) is expected return", "Lower CV means better risk per return."] }],
+  "inv-portfolio": [{ label: "Portfolio Return and Risk", latex: "E(R_p) = \\sum w_i E(R_i), \\quad \\sigma_p^2 = \\sum_i \\sum_j w_i w_j \\sigma_i \\sigma_j \\rho_{ij}", steps: ["Return is weighted average", "Risk depends on correlation rho", "Low or negative correlation cuts portfolio risk."] }],
+  "inv-capm": [{ label: "CAPM Required Return", latex: "E(R_i) = R_f + \\beta_i \\left( E(R_m) - R_f \\right)", steps: ["Rf = risk-free rate, T-bill rate in Bangladesh", "Beta above 1: more volatile than market", "Market premium = E(Rm) minus Rf", "Example: Rf 8%, beta 1.2, market 14% gives 8 + 1.2 x 6 = 15.2%."] }],
+  "inv-evaluation": [{ label: "Net Present Value", latex: "NPV = \\sum_{t=1}^{n} \\frac{CF_t}{(1+r)^t} - CF_0", steps: ["Discount each cash flow by rate r", "Subtract initial investment CF0", "NPV positive: accept project. Example CF 60, 60 at 10 percent, cost 100: NPV = 54.5 + 49.6 - 100 = 4.1, accept."] }, { label: "Sharpe and Treynor", latex: "\\text{Sharpe} = \\frac{R_p - R_f}{\\sigma_p}, \\quad \\text{Treynor} = \\frac{R_p - R_f}{\\beta_p}", steps: ["Sharpe uses total risk sigma", "Treynor uses systematic risk beta", "Jensen alpha = actual minus CAPM fair return."] }],
+  "inv-options": [{ label: "Call Intrinsic Value", latex: "\\text{Call Value} = \\max(S - K, 0)", steps: ["S = stock price, K = strike price", "Premium = intrinsic value plus time value", "At expiry time value is zero."] }],
+  "eco-simple": [{ label: "Simple Linear Regression", latex: "Y_i = a + bX_i + e_i, \\quad b = \\frac{\\sum (X_i-\\bar{X})(Y_i-\\bar{Y})}{\\sum (X_i-\\bar{X})^2}", steps: ["OLS minimizes sum of squared residuals", "Slope b: change in Y for one unit X", "Residual = actual Y minus predicted Y."] }],
+  "eco-hypothesis": [{ label: "t-test and R Square", latex: "t = \\frac{\\hat{b}}{SE(\\hat{b})}, \\quad R^2 = 1 - \\frac{SSR}{SST}", steps: ["p-value below 0.05: significant at 5 percent", "R2 0.75 means 75 percent variation explained", "Adjusted R2 penalizes extra variables."] }],
+  "eco-multiple": [{ label: "Multiple Regression", latex: "Y = a + b_1 X_1 + b_2 X_2 + e", steps: ["Each b is partial effect, others held fixed", "Multicollinearity inflates standard errors", "Dummy variable captures category effect."] }],
+  "cr-npl": [{ label: "NPL Ratio", latex: "\\text{NPL Ratio} = \\frac{\\text{Classified Loans}}{\\text{Total Loans}} \\times 100", steps: ["Categories: substandard, doubtful, bad loss", "Provision kept against classified loans", "Lower NPL ratio means better asset quality."] }],
+  "it-parity": [{ label: "Interest Rate Parity", latex: "\\frac{F - S}{S} \\approx i_{home} - i_{foreign}", steps: ["F = forward rate, S = spot rate", "Forward premium reflects interest gap", "PPP: high inflation currency depreciates."] }],
+  "bm-duration": [{ label: "Duration Price Change", latex: "\\frac{\\Delta P}{P} \\approx -D \\times \\frac{\\Delta y}{1+y}", steps: ["Rate up, bond price down", "Longer duration, bigger price change", "ALCO manages asset liability gap."] }],
+  "bm-liquidity": [{ label: "Capital Adequacy Ratio", latex: "CAR = \\frac{\\text{Total Capital}}{\\text{Risk Weighted Assets}} \\times 100", steps: ["CRR with Bangladesh Bank, SLR in liquid assets", "Capital absorbs loss before depositors", "Basel rules set minimum capital."] }],
+};
+
+export const cashBudget = {
+  title: "Cash Budget example, taka lakh",
+  head: ["Item", "January", "February", "March"],
+  rows: [
+    ["Beginning cash", "50", "62", "48"],
+    ["Collections from sales", "180", "210", "240"],
+    ["Total cash available", "230", "272", "288"],
+    ["Payments: purchases", "120", "150", "160"],
+    ["Payments: wages and rent", "48", "52", "55"],
+    ["Total payments", "168", "202", "215"],
+    ["Ending cash", "62", "70", "73"],
+    ["Minimum balance", "40", "40", "40"],
+    ["Surplus", "22", "30", "33"],
+  ],
+};

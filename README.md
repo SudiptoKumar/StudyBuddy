@@ -29,6 +29,8 @@ AI classroom, personal tutor and memory revision for BBA and MBA students, built
 
 <img src="public/screenshots/desktop-upload.png" alt="Study Buddy upload screen" />
 
+<img src="public/screenshots/desktop-formula.png" alt="Study Buddy CAPM LaTeX formula screen" />
+
 ## Introduction
 
 Study Buddy teaches your real chapters like a classroom, checks your practice like a tutor, and brings weak topics back before you forget. It starts with 6 real 7th semester courses: Working Capital Management, Investment Analysis and Portfolio Management, Econometrics, Credit and Risk Management in Banking, International Trade and Finance, and Management of Banking and Non-Banking Financial Institution.
@@ -45,6 +47,11 @@ Study Buddy teaches your real chapters like a classroom, checks your practice li
 - Notes export: Markdown, PDF and Word DOCX download
 - Telegram bot: courses, notes file, quiz, revision and report commands, document upload accepted
 - Dark mode, phone friendly, Lucide icons, no emojis in UI
+- LaTeX formulas with KaTeX, copy LaTeX button, formula sheet and step-by-step math per chapter
+- Tables with CSV download for Excel, risk-return chart, Mermaid flow diagrams, print-friendly notes
+- AI provider choice: server API key, student own API key, ChatGPT Codex sign-in personal mode, demo mode
+- Built on real base code: OpenMAIC math rendering adapted, DeepTutor memory scheduler ported, credit in NOTICE
+- Socratic teach mode, slide lesson card, concept card and interactive CAPM beta widget, idea credit dsh-openmaic (THU-MAIC, MIT), implemented in Study Buddy stack with no DeepSeek Harness or external service dependency
 - Demo mode works without any key. Live AI turns on with one server secret
 
 ## How It Works
@@ -122,3 +129,10 @@ Built by [Sudipto Kumar](https://github.com/SudiptoKumar), BBA Finance and Banki
 ## License
 
 MIT. See [LICENSE](LICENSE).
+
+## Base Code and Credits
+
+- OpenMAIC by THU-MAIC, Tsinghua University, MIT License. Adapted file: `lib/openmaic/math-text.ts` from OpenMAIC `lib/quiz/math-text.ts`, local KaTeX safe options. License: `licenses/OpenMAIC-LICENSE.txt`
+- DeepTutor by HKUDS, University of Hong Kong, Apache License 2.0. Adapted file: `lib/deeptutor/scheduler.ts`, TypeScript port of DeepTutor `deeptutor/learning/scheduler.py` interval sequences. License: `licenses/DeepTutor-LICENSE.txt`, notices in `NOTICE`
+- ChatGPT sign-in route follows DeepTutor experimental Codex OAuth design. Each user signs in with their own ChatGPT plan. Claude.ai login in third-party apps is not permitted by Anthropic, so Claude uses API key only
+- Full proof list: `docs/BASE_CODE.md`

@@ -8,13 +8,20 @@ export async function POST(req: NextRequest) {
   const context = String(body.context ?? "").slice(0, 3000);
   if (!question) return NextResponse.json({ answer: "Please write a question first.", mode: "demo" });
 
-  const key = process.env.AI_API_KEY;
-  const base = process.env.AI_BASE_URL ?? "https://api.cerebras.ai/v1";
-  const model = process.env.AI_MODEL ?? "llama-3.3-70b";
+  const provider = String(body.provider ?? "server");
+  if (provider === "demo" || provider === "codex") {
+    return NextResponse.json({ mode: "demo", answer: provider === "codex"
+      ? `ChatGPT Codex sign-in is not enabled on this server yet. It runs on a self-hosted Study Buddy with each student signing in with their own ChatGPT plan, DeepTutor Codex OAuth route. Demo answer from chapter: ${context}`
+      : `Demo mode answer from your chapter material. ${context}` });
+  }
+  const own = provider === "own";
+  const key = own ? String(body.ownKey ?? "") : process.env.AI_API_KEY;
+  const base = (own ? String(body.ownBase ?? "https://api.openai.com/v1") : process.env.AI_BASE_URL ?? "https://api.cerebras.ai/v1").replace(/\/$/, "");
+  const model = own ? String(body.ownModel ?? "gpt-4o-mini") : process.env.AI_MODEL ?? "llama-3.3-70b";
   if (!key) {
     return NextResponse.json({
       mode: "demo",
-      answer: `Demo mode answer from your chapter material. Course: ${course}. Chapter: ${chapter}. ${context} For your question "${question}", first write the definition, then the formula or list, then one Bangladesh example. Add AI_API_KEY in Vercel to turn live AI teacher on.`,
+      answer: `Demo mode answer from your chapter material. Course: ${course}. Chapter: ${chapter}. ${context} For your question "${question}", first write the definition, then the formula or list, then one Bangladesh example. Add AI_API_KEY in Vercel, or use AI Settings with your own key, to turn live AI teacher on.`,
     });
   }
   try {

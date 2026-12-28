@@ -81,3 +81,27 @@ footer{border-top:1px solid var(--border);background:var(--surface)}
 ul.clean{margin:0;padding-left:20px}
 ul.clean li{margin-bottom:var(--space-2)}
 @media(prefers-reduced-motion:reduce){*{transition:none!important;scroll-behavior:auto!important}}
+.formula-box{background:var(--surface-2);border:1px solid var(--border);border-radius:var(--radius-sm);padding:var(--space-4);margin:var(--space-3) 0;text-align:center}
+.formula-label{font-weight:700;margin-bottom:var(--space-2)}
+.math-block{display:block;overflow-x:auto;padding:var(--space-2) 0;font-size:18px}
+.math-inline{white-space:nowrap}
+.btn.small{min-height:36px;padding:6px 12px;font-size:14px}
+.study-block{margin:var(--space-4) 0}
+.table-wrap{overflow-x:auto}
+.study-table{border-collapse:collapse;width:100%;min-width:520px}
+.study-table th,.study-table td{border:1px solid var(--border);padding:8px 12px;text-align:right}
+.study-table th:first-child{text-align:left}
+.study-table thead th{background:var(--brand);color:#fff;text-align:right}
+.study-table thead th:first-child{text-align:left}
+.chart{width:100%;max-width:520px;height:auto;color:var(--text)}
+.mermaid-box{overflow-x:auto;background:var(--surface-2);border-radius:var(--radius-sm);padding:var(--space-3)}
+.mermaid-box svg{max-width:100%;height:auto}
+select{font:inherit;padding:10px 12px;border:1px solid var(--border);border-radius:var(--radius-sm);background:var(--surface);color:var(--text);width:100%}
+@media print{.bottom-nav,header.top,.tabs,.btn{display:none}main{padding:0}}
+.msg{min-width:0}.bubble{min-width:0;overflow-wrap:break-word}
+.formula{overflow-x:auto;white-space:nowrap}
+.panel{overflow:hidden}
+
+.slide-card{background:var(--surface-2);border:1px solid var(--border);border-radius:var(--radius);padding:var(--space-4)}
+
+.formula{white-space:normal;overflow-wrap:break-word}

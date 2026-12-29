@@ -551,3 +551,38 @@ body:has(dialog[open]) {
 .work .bar button.round:active{opacity:.65}
 .work .bar button.round:active svg{transform:scale(.86)}
 @media(prefers-reduced-motion:reduce){.work .bar button.round,.work .bar button.round svg{transition:none}}
+
+/* Messy chip-area fix (Karn screenshot): mode chips, composer and
+   Practice/MD/PDF/DOCX stacked in uneven wrapping rows over content.
+   Now: one compact equal row each, no wrap, no lonely chip, clear spacing.
+   Same sweep for download rows, preset rows and chip header rows. */
+.work .row .btn{white-space:nowrap}
+.work .chip{max-width:100%;overflow:hidden;text-overflow:ellipsis}
+.work .mode-row{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;flex-wrap:nowrap;margin:16px 0 0}
+.work .mode-row .btn{width:100%;min-width:0;padding:0 8px}
+.work .action-row{display:grid;grid-template-columns:1.35fr 1fr 1fr 1.15fr;gap:8px;flex-wrap:nowrap;margin:12px 0 0}
+.work .action-row .btn{width:100%;min-width:0;padding:0 8px;font-size:14.5px}
+.work .download-row{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;flex-wrap:nowrap}
+.work .download-row .btn{width:100%;min-width:0;padding:0 8px}
+.work .preset-row,.work .tutor-presets{display:flex;flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;-webkit-overflow-scrolling:touch;margin-inline:-2px;padding:2px}
+.work .preset-row::-webkit-scrollbar,.work .tutor-presets::-webkit-scrollbar{display:none}
+.work .preset-row .btn,.work .tutor-presets .btn{flex:none}
+.work .chip-row{flex-wrap:nowrap;min-width:0}
+.work .chip-row .chip-wide{min-width:0;flex:0 1 auto}
+.work .chip-row .btn{flex:none;margin-left:auto}
+.work .step-row{flex-wrap:nowrap}
+.work .step-row .chip{margin-left:auto}
+.work .chat .write.pill{margin:16px 0 0}
+.work .chat{padding-bottom:8px}
+@media(max-width:380px){.work .action-row .btn{font-size:13.5px;padding:0 4px}.work .mode-row .btn{font-size:14px;padding:0 4px}}
+
+/* Inbox same place every page (Karn): composer pill is one fixed dock,
+   exact same position/size/distance on every view, no jump between pages.
+   Rendered once outside the views (tutor pill shares the same dock).
+   Content gets bottom padding so nothing hides under the pill. */
+.work .write.pill,.work .tutor-composer{position:fixed;left:50%;transform:translateX(-50%);width:min(var(--sb-chat-width),calc(100vw - 28px));bottom:calc(64px + env(safe-area-inset-bottom));z-index:15;margin:0}
+.work .desk main{padding-bottom:calc(152px + env(safe-area-inset-bottom))}
+@media(min-width:1024px){
+  .work .write.pill,.work .tutor-composer{left:calc(50% + var(--sb-sidebar-width)/2);bottom:16px;width:min(var(--sb-chat-width),calc(100vw - var(--sb-sidebar-width) - 32px))}
+  .work .desk main{padding-bottom:112px}
+}

@@ -1137,10 +1137,8 @@ export default function StudyApp() {
                 </article>
               ))}
               {busy && <p role="status">Thinking…</p>}
-              {composer}
             </section>
           )}
-          {view === "voice" && composer}
           {view === "courses" &&
             courses.map((c) => (
               <button
@@ -1294,7 +1292,6 @@ export default function StudyApp() {
                   </button>
                 );
               })}
-              {composer}
             </section>
           )}
 
@@ -1359,7 +1356,7 @@ export default function StudyApp() {
                   <div className="msg-assistant">{chapter.example}</div>
                 </>
               )}
-              <div className="row">
+              <div className="row mode-row">
                 <button
                   className="btn"
                   onClick={() =>
@@ -1388,7 +1385,7 @@ export default function StudyApp() {
                       ][socraticStep]
                     }
                   </p>
-                  <div className="row">
+                  <div className="row step-row">
                     <button
                       className="btn secondary small"
                       disabled={socraticStep === 0}
@@ -1433,8 +1430,7 @@ export default function StudyApp() {
                   </p>
                 </div>
               )}
-              {composer}{" "}
-              <div className="row">
+              <div className="row action-row">
                 <button
                   className="btn"
                   onClick={() => openChapter(course, chapter, "practice")}
@@ -1468,9 +1464,9 @@ export default function StudyApp() {
               <h3>
                 <Presentation size={20} aria-hidden /> Classroom
               </h3>
-              <div className="row">
+              <div className="row chip-row">
                 <span className="chip">{course.code}</span>
-                <span className="chip">{chapter.title}</span>
+                <span className="chip chip-wide">{chapter.title}</span>
                 <button
                   className="btn"
                   onClick={() => generateClassroom()}
@@ -1606,7 +1602,6 @@ export default function StudyApp() {
                     </>
                   );
                 })()}
-              {composer}
             </section>
           )}
 
@@ -1615,9 +1610,9 @@ export default function StudyApp() {
               <h3>
                 <MessageCircleQuestion size={20} aria-hidden /> Tutor
               </h3>
-              <div className="row">
+              <div className="row chip-row">
                 <span className="chip">{course.code}</span>
-                <span className="chip">{chapter.title}</span>
+                <span className="chip chip-wide">{chapter.title}</span>
               </div>
               <div className="row tutor-presets">
                 {(
@@ -1787,7 +1782,6 @@ export default function StudyApp() {
                 {masteryOf(chapter.id)}%
                 {progress[chapter.id] ? ` · ${progress[chapter.id].due}` : ""}
               </p>
-              {composer}
             </section>
           )}
 
@@ -1847,7 +1841,7 @@ export default function StudyApp() {
                   ))}
                 </ol>
               )}
-              <div className="row">
+              <div className="row download-row">
                 <button
                   className="btn secondary"
                   onClick={() => exportNotes("md", report.join("\n\n"))}
@@ -2036,7 +2030,7 @@ export default function StudyApp() {
                     }
                   />
                 </label>
-                <div className="row">
+                <div className="row download-row">
                   {(["md", "pdf", "docx"] as const).map((f) => (
                     <button
                       className="btn secondary"
@@ -2084,7 +2078,7 @@ export default function StudyApp() {
                     {uploads.map((u,i)=>(<div key={i} className="file-row"><span className="file-icon"><FileText size={18} aria-hidden /></span><span className="file-main"><b>{u.name}</b><small>{Math.max(1,Math.round(u.size/1024))} KB</small></span><span className={"chip status-"+u.status}>{statusText(u.status)}</span></div>))}
                   </>
                 )}
-                <div className="row">
+                <div className="row preset-row">
                   {[
                     "Summary",
                     "Exam questions",
@@ -2146,7 +2140,7 @@ export default function StudyApp() {
                       </p>
                     )}
                     <p className="meta">{chapter.source}</p>
-                    <div className="row">
+                    <div className="row download-row">
                       <button
                         className="btn secondary small"
                         onClick={() => exportNotes("md")}
@@ -2172,6 +2166,7 @@ export default function StudyApp() {
             </>
           )}
         </main>
+        {view !== "tutor" && composer}
         <nav className="bottom-nav" aria-label="Main">
           {([["home","Home",Home],["courses","Courses",BookOpen],["classroom","Classroom",Presentation],["practice","Practice",SquareCheck],["memory","Memory",Brain]] as [View,string,typeof Wallet][]).map(([v,name,I])=>(
             <button key={v} aria-label={name} title={name} aria-current={view===v?"page":undefined} onClick={(e)=>{e.currentTarget.blur();go(v);}}><I size={24} strokeWidth={view===v?2.2:1.9} fill={view===v?"currentColor":"none"} aria-hidden /></button>
